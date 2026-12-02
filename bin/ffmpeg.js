@@ -13,8 +13,8 @@ import {
 } from "./util.js";
 
 const VIDEO_ATTACHED_PIC_EXTS = new Set([".mov", ".mp4"]);
-// MP4/MOV muxers only accept JPEG or PNG artwork as stream copy.
-const MP4_FAMILY_EXTS = new Set([".m4a", ".mov", ".mp4"]);
+// Artwork is embedded as JPEG or PNG only: MP4/MOV muxers reject anything else, and
+// MP3 (ID3) cannot hold formats such as AVIF and is shown most widely as JPEG/PNG.
 const JPEG_SIGNATURE = Buffer.from([0xff, 0xd8, 0xff]);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -59,8 +59,7 @@ export const runFfmpeg = async ({
   const shouldEmbedImage = embedMetadata && episodeImageOutputPath && supportsAttachedPic;
   const shouldCopyVideo = shouldEmbedImage || (embedMetadata && (bitrate || mono) && !targetFormat);
   const shouldMarkAttachedPic = shouldEmbedImage && supportsAttachedPic;
-  const shouldEncodeImage =
-    shouldEmbedImage && MP4_FAMILY_EXTS.has(outputExt) && !isJpegOrPng(episodeImageOutputPath);
+  const shouldEncodeImage = shouldEmbedImage && !isJpegOrPng(episodeImageOutputPath);
 
   const args = ["-nostdin", "-y", "-loglevel", "quiet", "-i", outputPath];
 

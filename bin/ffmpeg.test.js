@@ -257,6 +257,8 @@ describe("runFfmpeg", () => {
     ["episode.m4a", {}],
     ["episode.mp4", {}],
     ["episode.m4a", { bitrate: "64k" }],
+    ["episode.mp3", {}],
+    ["episode.wav", { audioFormat: "mp3" }],
   ])("re-encodes WebP artwork to mjpeg for %s %j", async (fileName, options) => {
     const sourcePath = path.join(testDirectory, fileName);
     const imagePath = path.join(testDirectory, "cover.webp");
