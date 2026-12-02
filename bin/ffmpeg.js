@@ -59,7 +59,6 @@ export const runFfmpeg = async ({
   const shouldEmbedImage = embedMetadata && episodeImageOutputPath && supportsAttachedPic;
   const shouldCopyVideo = shouldEmbedImage || (embedMetadata && (bitrate || mono) && !targetFormat);
   const shouldMarkAttachedPic = shouldEmbedImage && supportsAttachedPic;
-  const imageStreamIndex = keepVideo ? 1 : 0;
   const shouldEncodeImage =
     shouldEmbedImage && MP4_FAMILY_EXTS.has(outputExt) && !isJpegOrPng(episodeImageOutputPath);
 
@@ -88,11 +87,13 @@ export const runFfmpeg = async ({
   }
 
   if (shouldEncodeImage) {
-    args.push(`-c:v:${imageStreamIndex}`, "mjpeg");
+    args.push("-c:v:0", "mjpeg", "-q:v:0", "2");
   }
 
+  // The image is mapped first so it is always v:0, however many video streams
+  // (an existing cover included) the source has. Muxers still write it after the tracks.
   if (shouldMarkAttachedPic) {
-    args.push(`-disposition:v:${imageStreamIndex}`, "attached_pic");
+    args.push("-disposition:v:0", "attached_pic");
   }
 
   if (embedMetadata) {
@@ -130,7 +131,7 @@ export const runFfmpeg = async ({
   }
 
   if (shouldEmbedImage) {
-    args.push("-map", keepVideo ? "0" : "0:a", "-map", "1");
+    args.push("-map", "1", "-map", keepVideo ? "0" : "0:a");
   } else if (targetFormat) {
     args.push("-map", "0:a");
   } else {

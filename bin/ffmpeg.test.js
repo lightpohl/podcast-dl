@@ -7,6 +7,7 @@ let testDirectory;
 let ffmpegOutputPath;
 
 const JPEG_HEADER = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+const PNG_HEADER = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const WEBP_HEADER = Buffer.from("RIFF\0\0\0\0WEBP");
 
 const loadRunFfmpeg = async ({ reject = false } = {}) => {
@@ -118,7 +119,7 @@ describe("runFfmpeg", () => {
     expect(args).toContain("title=An Episode");
     expect(args).toContain("comment=It's $5 & worth it");
     expect(args).toContain("subtitle=A subtitle (with punctuation)");
-    expect(args.slice(-5)).toEqual(["-map", "0:a", "-map", "1", ffmpegOutputPath]);
+    expect(args.slice(-5)).toEqual(["-map", "1", "-map", "0:a", ffmpegOutputPath]);
   });
 
   it("derives the temporary container from the downloaded file path", async () => {
@@ -158,10 +159,10 @@ describe("runFfmpeg", () => {
     const args = spawnWithPromise.mock.calls[0][1];
     expect(args).toContain(imagePath);
     expect(args).toContain("copy");
-    expect(args).toContain("-disposition:v:1");
+    expect(args).toContain("-disposition:v:0");
     expect(args).toContain("attached_pic");
     expect(args).not.toContain("0:a");
-    expect(args.slice(-5)).toEqual(["-map", "0", "-map", "1", ffmpegOutputPath]);
+    expect(args.slice(-5)).toEqual(["-map", "1", "-map", "0", ffmpegOutputPath]);
   });
 
   it("preserves video containers that do not support attached artwork", async () => {
@@ -207,7 +208,7 @@ describe("runFfmpeg", () => {
     const args = spawnWithPromise.mock.calls[0][1];
     expect(args).toContain("-disposition:v:0");
     expect(args).toContain("attached_pic");
-    expect(args.slice(-5)).toEqual(["-map", "0:a", "-map", "1", ffmpegOutputPath]);
+    expect(args.slice(-5)).toEqual(["-map", "1", "-map", "0:a", ffmpegOutputPath]);
   });
 
   it("copies JPEG artwork into an m4a file without re-encoding", async () => {
@@ -231,14 +232,11 @@ describe("runFfmpeg", () => {
     expect(args).not.toContain("mjpeg");
   });
 
-  it.each([
-    ["episode.m4a", "-c:v:0"],
-    ["episode.mp4", "-c:v:1"],
-  ])("re-encodes WebP artwork to mjpeg for %s", async (fileName, codecOption) => {
-    const sourcePath = path.join(testDirectory, fileName);
-    const imagePath = path.join(testDirectory, "cover.webp");
-    fs.writeFileSync(sourcePath, "source media");
-    fs.writeFileSync(imagePath, WEBP_HEADER);
+  it("copies PNG artwork into an m4a file without re-encoding", async () => {
+    const sourcePath = path.join(testDirectory, "episode.m4a");
+    const imagePath = path.join(testDirectory, "cover.png");
+    fs.writeFileSync(sourcePath, "source audio");
+    fs.writeFileSync(imagePath, PNG_HEADER);
     const { feed, item } = createFeedAndItem();
     const { runFfmpeg, spawnWithPromise } = await loadRunFfmpeg();
 
@@ -252,9 +250,37 @@ describe("runFfmpeg", () => {
     });
 
     const args = spawnWithPromise.mock.calls[0][1];
-    const codecIndex = args.indexOf(codecOption);
-    expect(args[codecIndex + 1]).toBe("mjpeg");
+    expect(args).not.toContain("mjpeg");
+  });
+
+  it.each([
+    ["episode.m4a", {}],
+    ["episode.mp4", {}],
+    ["episode.m4a", { bitrate: "64k" }],
+  ])("re-encodes WebP artwork to mjpeg for %s %j", async (fileName, options) => {
+    const sourcePath = path.join(testDirectory, fileName);
+    const imagePath = path.join(testDirectory, "cover.webp");
+    fs.writeFileSync(sourcePath, "source media");
+    fs.writeFileSync(imagePath, WEBP_HEADER);
+    const { feed, item } = createFeedAndItem();
+    const { runFfmpeg, spawnWithPromise } = await loadRunFfmpeg();
+
+    await runFfmpeg({
+      ...options,
+      embedMetadata: true,
+      episodeImageOutputPath: imagePath,
+      feed,
+      item,
+      itemIndex: 0,
+      outputPath: sourcePath,
+    });
+
+    const args = spawnWithPromise.mock.calls[0][1];
+    const codecIndex = args.indexOf("-c:v:0");
+    expect(args.slice(codecIndex, codecIndex + 4)).toEqual(["-c:v:0", "mjpeg", "-q:v:0", "2"]);
     expect(codecIndex).toBeGreaterThan(args.indexOf("copy"));
+    expect(args).toContain("-disposition:v:0");
+    expect(args.slice(-5, -3)).toEqual(["-map", "1"]);
   });
 
   it("extracts only the audio when converting a video file to an audio format", async () => {
@@ -279,7 +305,7 @@ describe("runFfmpeg", () => {
     expect(args).toContain("libmp3lame");
     expect(args).toContain("-disposition:v:0");
     expect(args).toContain("attached_pic");
-    expect(args.slice(-5)).toEqual(["-map", "0:a", "-map", "1", ffmpegOutputPath]);
+    expect(args.slice(-5)).toEqual(["-map", "1", "-map", "0:a", ffmpegOutputPath]);
   });
 
   it("keeps the source and removes temporary output when ffmpeg fails", async () => {
