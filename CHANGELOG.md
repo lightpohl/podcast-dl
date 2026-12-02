@@ -1,5 +1,14 @@
 # Changelog
 
+## [12.1.8](https://github.com/lightpohl/podcast-dl/compare/v12.1.7...v12.1.8) (2026-12-02)
+
+
+### Bug Fixes
+
+* embed artwork reliably when MP4 sources already have a cover ([56f7c93](https://github.com/lightpohl/podcast-dl/commit/56f7c93ec2835b84939347777888bbb01a4c4568))
+* re-encode non JPEG/PNG artwork when embedding into MP3 files ([252a69a](https://github.com/lightpohl/podcast-dl/commit/252a69ac997bb3f395205184b6a23ad23cd9666b))
+* re-encode non JPEG/PNG artwork when embedding into MP4 containers ([#175](https://github.com/lightpohl/podcast-dl/issues/175)) ([e0272ea](https://github.com/lightpohl/podcast-dl/commit/e0272ea1c9d97dfdd4d6feee76fd74aa779c05a7))
+
 ## [12.1.7](https://github.com/lightpohl/podcast-dl/compare/v12.1.6...v12.1.7) (2026-11-19)
 
 
