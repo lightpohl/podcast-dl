@@ -467,7 +467,54 @@ const getFeedParser = ({ parserConfig, userAgent }) => {
   });
 };
 
-export const getUrlFeed = async (url, { parserConfig, userAgent } = {}) => {
+const getItemId = ({ guid, enclosure, title, pubDate }) => {
+  if (guid && typeof guid === "string") {
+    return guid;
+  }
+
+  return enclosure?.url || JSON.stringify([title, pubDate]);
+};
+
+/*
+  Appends the items from every rel="next" page to the feed.
+  Items can repeat across pages when an episode is published mid-crawl, so any
+  already seen on an earlier page are dropped. The crawl stops at a page that was
+  already visited or adds nothing new, as some hosts never stop linking to a next page.
+  @see https://www.rfc-editor.org/rfc/rfc5005#section-3
+*/
+const appendNextPages = async ({ feed, href, parser }) => {
+  const visited = new Set([href]);
+  const seenIds = new Set(feed.items.map(getItemId));
+  let page = feed;
+  let pageHref = href;
+
+  while (page.paginationLinks?.next) {
+    pageHref = new URL(page.paginationLinks.next, pageHref).href;
+    if (visited.has(pageHref)) {
+      return;
+    }
+
+    visited.add(pageHref);
+
+    try {
+      page = await parser.parseURL(pageHref);
+    } catch (error) {
+      throw new Error(`Failed on page ${pageHref}: ${error.message}`, { cause: error });
+    }
+
+    const newItems = page.items.filter((item) => !seenIds.has(getItemId(item)));
+    if (!newItems.length) {
+      return;
+    }
+
+    newItems.forEach((item) => {
+      seenIds.add(getItemId(item));
+      feed.items.push(item);
+    });
+  }
+};
+
+export const getUrlFeed = async (url, { parserConfig, userAgent, followPages = false } = {}) => {
   url = normalizeUrl(url) ?? url;
 
   const parser = getFeedParser({ parserConfig, userAgent });
@@ -476,6 +523,10 @@ export const getUrlFeed = async (url, { parserConfig, userAgent } = {}) => {
   let feed;
   try {
     feed = await parser.parseURL(href);
+
+    if (followPages) {
+      await appendNextPages({ feed, href, parser });
+    }
   } catch (err) {
     logErrorAndExit("Unable to parse RSS URL", err);
   }

@@ -2,18 +2,19 @@ import fs from "fs";
 import http from "http";
 import os from "os";
 import path from "path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getUrlFeed } from "./util.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getChaptersUrl, getUrlFeed } from "./util.js";
 
 let baseUrl;
 let pages;
 let requests;
 let server;
 
-const makePage = ({ guids }) => `<?xml version="1.0"?>
+const makePage = ({ guids, next }) => `<?xml version="1.0"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:podcast="https://podcastindex.org/namespace/1.0">
   <channel>
     <title>Example Podcast</title>
+    ${next ? `<atom:link rel="next" href="${next}" />` : ""}
     ${guids
       .map(
         (guid) => `<item>
@@ -25,6 +26,8 @@ const makePage = ({ guids }) => `<?xml version="1.0"?>
       .join("")}
   </channel>
 </rss>`;
+
+const getGuids = (feed) => feed.items.map(({ guid }) => guid);
 
 beforeEach(async () => {
   pages = {};
@@ -39,16 +42,71 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await new Promise((resolve) => server.close(resolve));
 });
 
 describe("getUrlFeed", () => {
-  it("sends the custom user agent with the feed request", async () => {
-    pages["/rss"] = makePage({ guids: ["1"] });
+  it("only requests the first page by default", async () => {
+    pages["/rss"] = makePage({ guids: ["3"], next: "/rss?page=2" });
 
-    await getUrlFeed(`${baseUrl}/rss`, { userAgent: "custom/1.0" });
+    const feed = await getUrlFeed(`${baseUrl}/rss`);
 
-    expect(requests[0].headers["user-agent"]).toBe("custom/1.0");
+    expect(getGuids(feed)).toEqual(["3"]);
+    expect(requests).toHaveLength(1);
+    expect(getChaptersUrl(feed.items[0])).toBe("https://example.com/3.json");
+  });
+
+  it("follows relative and absolute next links, dropping repeated episodes", async () => {
+    pages["/rss"] = makePage({ guids: ["4", "3"], next: "/rss?page=2" });
+    pages["/rss?page=2"] = makePage({ guids: ["3", "2"], next: `${baseUrl}/rss?page=3` });
+    pages["/rss?page=3"] = makePage({ guids: ["1"] });
+
+    const feed = await getUrlFeed(`${baseUrl}/rss`, { followPages: true });
+
+    expect(getGuids(feed)).toEqual(["4", "3", "2", "1"]);
+  });
+
+  it("stops when pages link back to each other", async () => {
+    pages["/rss"] = makePage({ guids: ["2"], next: "/rss?page=2" });
+    pages["/rss?page=2"] = makePage({ guids: ["1"], next: "/rss" });
+
+    const feed = await getUrlFeed(`${baseUrl}/rss`, { followPages: true });
+
+    expect(getGuids(feed)).toEqual(["2", "1"]);
+    expect(requests).toHaveLength(2);
+  });
+
+  it("stops when a page adds no new episodes", async () => {
+    pages["/rss"] = makePage({ guids: ["1"], next: "/rss?page=2" });
+    pages["/rss?page=2"] = makePage({ guids: ["1"], next: "/rss?page=3" });
+
+    const feed = await getUrlFeed(`${baseUrl}/rss`, { followPages: true });
+
+    expect(getGuids(feed)).toEqual(["1"]);
+    expect(requests).toHaveLength(2);
+  });
+
+  it("exits instead of returning a partial feed when a page fails", async () => {
+    pages["/rss"] = makePage({ guids: ["2"], next: "/rss?page=2" });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(process, "exit").mockImplementation((code) => {
+      throw new Error(`exit ${code}`);
+    });
+
+    await expect(getUrlFeed(`${baseUrl}/rss`, { followPages: true })).rejects.toThrow("exit 1");
+  });
+
+  it("sends the custom user agent with every page request", async () => {
+    pages["/rss"] = makePage({ guids: ["2"], next: "/rss?page=2" });
+    pages["/rss?page=2"] = makePage({ guids: ["1"] });
+
+    await getUrlFeed(`${baseUrl}/rss`, { followPages: true, userAgent: "custom/1.0" });
+
+    expect(requests.map(({ headers }) => headers["user-agent"])).toEqual([
+      "custom/1.0",
+      "custom/1.0",
+    ]);
   });
 
   it("prefers the custom user agent over the parser config's", async () => {

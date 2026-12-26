@@ -7,6 +7,7 @@ export const setupCommander = (program) => {
   program
     .option("--url <string>", "url to podcast rss feed")
     .option("--file <path>", "local path to podcast rss feed")
+    .option("--follow-pages", "include episodes from every page of a paginated feed", false)
     .option("--out-dir <path>", "specify output directory", "./{{podcast_title}}")
     .option("--archive [path]", "download or write only items not listed in archive file")
     .option(

@@ -40,6 +40,7 @@ const {
   episodeTranscriptTypes,
   exec,
   file,
+  followPages,
   includeEpisodeChapters,
   includeEpisodeImages,
   includeEpisodeMeta,
@@ -78,12 +79,16 @@ const main = async () => {
     logErrorAndExit("Must not use URL and file location");
   }
 
+  if (followPages && !url) {
+    logErrorAndExit("--follow-pages requires --url");
+  }
+
   if (proxy) {
     bootstrapProxy();
   }
 
   const feed = url
-    ? await getUrlFeed(url, { parserConfig, userAgent })
+    ? await getUrlFeed(url, { parserConfig, userAgent, followPages })
     : await getFileFeed(file, parserConfig);
 
   const archivePrefix = (() => {
@@ -123,6 +128,13 @@ const main = async () => {
   }
 
   logFeedInfo(feed);
+
+  if (url && !followPages && feed.paginationLinks?.next) {
+    logMessage(
+      "This feed has more pages. Use --follow-pages to include their episodes.\n",
+      LOG_LEVELS.important,
+    );
+  }
 
   if (!fs.existsSync(basePath)) {
     logMessage(`${basePath} does not exist. Creating...`, LOG_LEVELS.important);

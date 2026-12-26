@@ -68,6 +68,7 @@ describe("setupCommander", () => {
       "text/html",
       "text/plain",
     ]);
+    expect(result.followPages).toBe(false);
     expect(result.includeMeta).toBe(false);
     expect(result.includeEpisodeMeta).toBe(false);
     expect(result.includeEpisodeTranscripts).toBe(false);
