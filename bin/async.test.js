@@ -655,6 +655,46 @@ describe("downloadItemsAsync", () => {
     expect(JSON.parse(fs.readFileSync(archivePath, "utf8"))).toContain("example-guid-1-chapters");
   });
 
+  it.each([
+    ["skips an empty chapters file", undefined, false],
+    ["reports an empty chapters file that should have had content", "100", true],
+  ])("%s", async (_name, contentLength, hasErrors) => {
+    const { downloadItemsAsync, got } = await loadDownloadItems();
+    const archivePath = path.join(testDirectory, "archive.json");
+    const item = {
+      _archiveKeys: ["episode-key"],
+      _episodeChapters: {
+        archiveKeys: ["chapters-key"],
+        outputPath: path.join(testDirectory, "Episode.chapters.json"),
+        url: "https://example.com/chapters.json",
+      },
+      _originalIndex: 0,
+      enclosure: { type: "audio/wav", url: "https://example.com/episode.wav" },
+      title: "Episode",
+    };
+    got.mockImplementation(async () => ({ headers: { "content-length": contentLength } }));
+    got.stream.mockImplementation((url) =>
+      Readable.from(url.includes("chapters") ? [] : ["episode audio"]),
+    );
+
+    await expect(
+      downloadItemsAsync({
+        archive: archivePath,
+        attempts: 1,
+        basePath: testDirectory,
+        episodeCustomTemplateOptions: [],
+        episodeDigits: 1,
+        episodeNumOffset: 0,
+        episodeSourceOrder: ["enclosure", "link"],
+        episodeTemplate: "{{title}}",
+        feed: { items: [item], title: "Example Podcast" },
+        targetItems: [item],
+      }),
+    ).resolves.toEqual({ numEpisodesDownloaded: 1, hasErrors });
+    expect(fs.readdirSync(testDirectory).sort()).toEqual(["Episode.wav", "archive.json"]);
+    expect(JSON.parse(fs.readFileSync(archivePath, "utf8"))).toEqual(["episode-key"]);
+  });
+
   it("still completes the episode when its chapters fail", async () => {
     const { downloadItemsAsync, got } = await loadDownloadItems();
     const item = {

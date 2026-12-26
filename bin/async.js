@@ -52,6 +52,7 @@ export const download = async (options) => {
     onAfterDownload,
     attempt = 1,
     maxAttempts = 3,
+    skipEmpty = false,
     trustExt,
     userAgent = USER_AGENT,
   } = options;
@@ -181,6 +182,13 @@ export const download = async (options) => {
 
   if (fileSize === 0) {
     removeFile();
+
+    // Still an error when the server said there would be content
+    if (skipEmpty && !expectedSize) {
+      logMessage("File is empty. Skipping...");
+      return null;
+    }
+
     throw new Error("Downloaded file is empty");
   }
 
@@ -509,6 +517,8 @@ export const downloadItemsAsync = async ({
                 marker: item._episodeChapters.url,
                 maxAttempts: attempts,
                 outputPath: item._episodeChapters.outputPath,
+                // Some hosts link to an empty file when an episode has no chapters
+                skipEmpty: true,
                 // Keep ".chapters.json" even if the server reports a generic type
                 trustExt: true,
                 url: item._episodeChapters.url,
