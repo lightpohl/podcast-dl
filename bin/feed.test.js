@@ -164,4 +164,14 @@ describe("getUrlFeed", () => {
     expect(requests[1].headers["user-agent"]).toBe("custom/1.0");
     expect(requests[1].headers["x-test"]).toBe("yes");
   });
+
+  it("sends decoded credentials from the feed URL", async () => {
+    pages["/rss"] = makePage({ guids: ["2"], next: "/rss?page=2" });
+    pages["/rss?page=2"] = makePage({ guids: ["1"] });
+
+    await getUrlFeed(`${baseUrl.replace("://", "://user:p%40ss@")}/rss`, { followPages: true });
+
+    const expected = `Basic ${Buffer.from("user:p@ss").toString("base64")}`;
+    expect(requests.map(({ headers }) => headers.authorization)).toEqual([expected, expected]);
+  });
 });
