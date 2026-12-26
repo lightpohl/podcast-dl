@@ -1,5 +1,22 @@
 # Changelog
 
+## [12.2.0](https://github.com/lightpohl/podcast-dl/compare/v12.1.8...v12.2.0) (2026-12-26)
+
+
+### Features
+
+* add --follow-pages to include episodes from paginated feeds ([c36951f](https://github.com/lightpohl/podcast-dl/commit/c36951ffc31a08d9afb725b902778cc46c350cbf))
+* add --include-episode-chapters to download episode chapters ([0cc78f7](https://github.com/lightpohl/podcast-dl/commit/0cc78f7f590548d48757cd1f2bfb2cdd2f0a962c))
+
+
+### Bug Fixes
+
+* apply --user-agent to the RSS feed request ([0382898](https://github.com/lightpohl/podcast-dl/commit/03828980858fe5692143ae67d0fb6155e8a00158))
+* close the connection when a feed request times out ([e73735b](https://github.com/lightpohl/podcast-dl/commit/e73735bf93a425ae50c22e688d51c1be623ea97e))
+* exit promptly when the feed URL redirects ([d473484](https://github.com/lightpohl/podcast-dl/commit/d473484e5c3d72ca7d802e352643e2629ce8e535))
+* send credentials from the feed URL ([86dbe4f](https://github.com/lightpohl/podcast-dl/commit/86dbe4fa8fb375b0003cf38ae4d4694ede4f8d2d))
+* skip empty episode chapters files ([7f5275e](https://github.com/lightpohl/podcast-dl/commit/7f5275e377663c317e5a1045ea47320863732972))
+
 ## [12.1.8](https://github.com/lightpohl/podcast-dl/compare/v12.1.7...v12.1.8) (2026-12-02)
 
 
