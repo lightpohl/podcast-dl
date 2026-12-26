@@ -6,6 +6,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { promisify } from "util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import rssParser from "../lib/rss-parser/parser.js";
 import { getChaptersUrl, getUrlFeed } from "./util.js";
 
 const execFileAsync = promisify(execFile);
@@ -173,5 +174,27 @@ describe("getUrlFeed", () => {
 
     const expected = `Basic ${Buffer.from("user:p@ss").toString("base64")}`;
     expect(requests.map(({ headers }) => headers.authorization)).toEqual([expected, expected]);
+  });
+});
+
+describe("parseURL", () => {
+  it.each([
+    ["before responding", () => {}],
+    ["partway through the body", (req, res) => res.write("<rss>")],
+  ])("closes the connection when the server stalls %s", async (_, handler) => {
+    server.removeAllListeners("request");
+    const closed = new Promise((resolve) => {
+      server.on("request", (req, res) => {
+        res.on("close", resolve);
+        handler(req, res);
+      });
+    });
+
+    const parser = new rssParser({ timeout: 100 });
+
+    await expect(parser.parseURL(`${baseUrl}/rss`)).rejects.toThrow(
+      "Request timed out after 100ms",
+    );
+    await closed;
   });
 });
