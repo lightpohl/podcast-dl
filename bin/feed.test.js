@@ -1,9 +1,15 @@
+import { execFile } from "child_process";
 import fs from "fs";
 import http from "http";
 import os from "os";
 import path from "path";
+import { fileURLToPath } from "url";
+import { promisify } from "util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getChaptersUrl, getUrlFeed } from "./util.js";
+
+const execFileAsync = promisify(execFile);
+const binPath = fileURLToPath(new URL("./bin.js", import.meta.url));
 
 let baseUrl;
 let pages;
@@ -34,6 +40,12 @@ beforeEach(async () => {
   requests = [];
   server = http.createServer((req, res) => {
     requests.push(req);
+    if (req.url === "/moved") {
+      res.writeHead(301, { location: "/rss" });
+      res.end("Moved");
+      return;
+    }
+
     res.statusCode = pages[req.url] ? 200 : 500;
     res.end(pages[req.url]);
   });
@@ -43,7 +55,31 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.restoreAllMocks();
-  await new Promise((resolve) => server.close(resolve));
+  await new Promise((resolve) => {
+    server.close(resolve);
+    server.closeAllConnections();
+  });
+});
+
+describe("feed redirects", () => {
+  it("doesn't leave a connection open that keeps the process running", async () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "podcast-dl-feed-"));
+    // Never close idle connections from the server side, which would mask a leak
+    server.keepAliveTimeout = 0;
+    pages["/rss"] = makePage({ guids: [] });
+
+    try {
+      // Rejects if the process has to be killed at the timeout
+      const { stdout } = await execFileAsync(
+        process.execPath,
+        [binPath, "--url", `${baseUrl}/moved`, "--out-dir", directory],
+        { timeout: 4000 },
+      );
+      expect(stdout).toContain("No episodes found to download");
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("getUrlFeed", () => {
