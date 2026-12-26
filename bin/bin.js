@@ -82,7 +82,9 @@ const main = async () => {
     bootstrapProxy();
   }
 
-  const feed = url ? await getUrlFeed(url, parserConfig) : await getFileFeed(file, parserConfig);
+  const feed = url
+    ? await getUrlFeed(url, { parserConfig, userAgent })
+    : await getFileFeed(file, parserConfig);
 
   const archivePrefix = (() => {
     if (feed.feedUrl || url) {

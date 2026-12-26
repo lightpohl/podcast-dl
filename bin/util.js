@@ -445,17 +445,32 @@ export const getFileFeed = async (filePath, parserConfig) => {
   return feed;
 };
 
-export const getUrlFeed = async (url, parserConfig) => {
-  url = normalizeUrl(url) ?? url;
-
+const getFeedParser = ({ parserConfig, userAgent }) => {
   const config = parserConfig ? getJsonFile(parserConfig) : defaultRssParserConfig;
 
-  if (parserConfig && !config) {
+  if (!config) {
     logErrorAndExit(`Unable to load parser config: ${parserConfig}`);
   }
 
-  const parser = new rssParser(config);
+  if (!userAgent) {
+    return new rssParser(config);
+  }
 
+  // An explicit --user-agent wins over one from the parser config, whatever its casing
+  const headers = Object.entries(config.headers || {}).filter(
+    ([name]) => name.toLowerCase() !== "user-agent",
+  );
+
+  return new rssParser({
+    ...config,
+    headers: { ...Object.fromEntries(headers), "User-Agent": userAgent },
+  });
+};
+
+export const getUrlFeed = async (url, { parserConfig, userAgent } = {}) => {
+  url = normalizeUrl(url) ?? url;
+
+  const parser = getFeedParser({ parserConfig, userAgent });
   const { href } = new URL(url);
 
   let feed;
