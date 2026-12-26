@@ -422,6 +422,9 @@ export const getTranscript = (item, transcriptTypes = []) => {
   return null;
 };
 
+// @see https://github.com/Podcastindex-org/podcast-namespace/blob/main/docs/1.0.md#chapters
+export const getChaptersUrl = (item) => item.podcastChapters?.["$"]?.url || null;
+
 export const getFileFeed = async (filePath, parserConfig) => {
   const config = parserConfig ? getJsonFile(parserConfig) : defaultRssParserConfig;
   const rssString = getFileString(filePath);

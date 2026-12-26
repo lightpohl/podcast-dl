@@ -71,6 +71,7 @@ describe("setupCommander", () => {
     expect(result.includeMeta).toBe(false);
     expect(result.includeEpisodeMeta).toBe(false);
     expect(result.includeEpisodeTranscripts).toBe(false);
+    expect(result.includeEpisodeChapters).toBe(false);
     expect(result.includeEpisodeImages).toBe(false);
     expect(result.embedMetadata).toBe(false);
     expect(result.addMp3Metadata).toBe(false);

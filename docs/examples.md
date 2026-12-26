@@ -24,6 +24,12 @@ npx podcast-dl --out-dir "./another/directory" --url "http://eightfour.libsyn.co
 npx podcast-dl --episode-template "{{title}}/{{title}}" --url "http://eightfour.libsyn.com/rss"
 ```
 
+## Download all episodes with their chapters and transcripts
+
+```bash
+npx podcast-dl --include-episode-chapters --include-episode-transcripts --url "https://example.com/rss"
+```
+
 ## Download the last 10 episodes
 
 ```bash

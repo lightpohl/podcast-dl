@@ -4,6 +4,7 @@ import { getArchive, getArchiveFilename, getArchiveKeys } from "./archive.js";
 import { getItemFilename } from "./naming.js";
 import {
   resolveEpisodeMedia,
+  getChaptersUrl,
   getExtFromMime,
   getImageUrl,
   getLoopControls,
@@ -53,6 +54,7 @@ export const getItemsToDownload = ({
   episodeSourceOrder,
   episodeTemplate,
   episodeCustomTemplateOptions,
+  includeEpisodeChapters,
   includeEpisodeImages,
   includeEpisodeTranscripts,
   episodeTranscriptTypes,
@@ -201,6 +203,42 @@ export const getItemsToDownload = ({
             url: episodeTranscriptUrl,
             outputPath: outputTranscriptPath,
             archiveKeys: episodeTranscriptArchiveKeys,
+          };
+        }
+      }
+
+      if (includeEpisodeChapters) {
+        const episodeChaptersUrl = normalizeUrl(getChaptersUrl(item));
+
+        if (episodeChaptersUrl) {
+          // Chapters are always JSON. The fixed extension keeps them from sharing
+          // a path with JSON transcripts.
+          const episodeChaptersFileExt = ".chapters.json";
+          const episodeChaptersArchiveKeys = getArchiveKeys({
+            prefix: archivePrefix,
+            name: getArchiveFilename({
+              pubDate,
+              name: title,
+              ext: episodeChaptersFileExt,
+            }),
+            guid: guid ? `${guid}-chapters` : null,
+          });
+
+          const episodeChaptersName = getItemFilename({
+            item,
+            feed,
+            url: episodeMediaUrl,
+            ext: episodeChaptersFileExt,
+            template: episodeTemplate,
+            customTemplateOptions: episodeCustomTemplateOptions,
+            width: episodeDigits,
+            offset: episodeNumOffset,
+          });
+
+          item._episodeChapters = {
+            url: episodeChaptersUrl,
+            outputPath: path.resolve(basePath, episodeChaptersName),
+            archiveKeys: episodeChaptersArchiveKeys,
           };
         }
       }

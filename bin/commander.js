@@ -75,6 +75,7 @@ export const setupCommander = (program) => {
         TRANSCRIPT_TYPES["text/plain"],
       ],
     )
+    .option("--include-episode-chapters", "download found episode chapters", false)
     .option("--include-episode-images", "download found episode images", false)
     .option(
       "--offset <number>",

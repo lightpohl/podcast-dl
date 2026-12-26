@@ -321,6 +321,11 @@ const getOutputPathCollisions = ({
       item,
       outputPath: item._episodeTranscript?.outputPath,
     });
+    addClaim({
+      artifact: "episode chapters",
+      item,
+      outputPath: item._episodeChapters?.outputPath,
+    });
 
     if (includeEpisodeMeta) {
       addClaim({
@@ -491,6 +496,28 @@ export const downloadItemsAsync = async ({
               hasErrors = true;
               logError(
                 `${marker} | Error downloading ${item._episodeTranscript.url}: ${error.toString()}`,
+              );
+            }
+          }
+
+          if (item._episodeChapters) {
+            try {
+              await download({
+                archive,
+                override,
+                archiveKeys: item._episodeChapters.archiveKeys || [],
+                marker: item._episodeChapters.url,
+                maxAttempts: attempts,
+                outputPath: item._episodeChapters.outputPath,
+                // Keep ".chapters.json" even if the server reports a generic type
+                trustExt: true,
+                url: item._episodeChapters.url,
+                userAgent,
+              });
+            } catch (error) {
+              hasErrors = true;
+              logError(
+                `${marker} | Error downloading ${item._episodeChapters.url}: ${error.toString()}`,
               );
             }
           }

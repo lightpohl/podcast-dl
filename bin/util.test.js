@@ -15,6 +15,7 @@ import {
   EPISODE_SOURCE_TYPES,
   resolveEpisodeMedia,
   getImageUrl,
+  getChaptersUrl,
   getTranscript,
   TRANSCRIPT_TYPES,
   VIDEO_EXTS,
@@ -498,6 +499,16 @@ describe("getImageUrl", () => {
   it("returns null when no image", () => {
     expect(getImageUrl({})).toBeNull();
     expect(getImageUrl({ image: {}, itunes: {} })).toBeNull();
+  });
+});
+
+describe("getChaptersUrl", () => {
+  it("returns the chapters URL, or null when there isn't one", () => {
+    const url = "https://example.com/chapters.json";
+    expect(getChaptersUrl({ podcastChapters: { $: { type: "application/json", url } } })).toBe(url);
+    expect(getChaptersUrl({ podcastChapters: { $: {} } })).toBeNull();
+    expect(getChaptersUrl({ podcastChapters: "" })).toBeNull();
+    expect(getChaptersUrl({})).toBeNull();
   });
 });
 
