@@ -50,6 +50,7 @@ export const download = async (options) => {
     override,
     alwaysPostprocess,
     onAfterDownload,
+    onNewFile,
     attempt = 1,
     maxAttempts = 3,
     skipEmpty = false,
@@ -201,6 +202,7 @@ export const download = async (options) => {
           logMessage(`Correcting extension: ${from} --> ${to}`, LOG_LEVELS.important),
       });
 
+  const replacedExisting = fs.existsSync(finalOutputPath);
   try {
     publishTempFile({ tempPath: tempOutputPath, outputPath: finalOutputPath, override });
   } catch (error) {
@@ -212,6 +214,10 @@ export const download = async (options) => {
   }
 
   logMessage("Download complete!");
+
+  if (!replacedExisting) {
+    onNewFile?.();
+  }
 
   const processedOutputPath = onAfterDownload
     ? (await onAfterDownload(finalOutputPath)) || finalOutputPath
@@ -455,6 +461,7 @@ export const downloadItemsAsync = async ({
         url: episodeMediaUrl,
         onAfterDownload: async (finalEpisodePath) => {
           let processedEpisodePath = finalEpisodePath;
+          let isNewEpisodeImage = false;
 
           if (item._episodeImage) {
             try {
@@ -470,6 +477,9 @@ export const downloadItemsAsync = async ({
                 maxAttempts: attempts,
                 outputPath: item._episodeImage.outputPath,
                 url: item._episodeImage.url,
+                onNewFile: () => {
+                  isNewEpisodeImage = true;
+                },
               });
 
               if (finalImagePath) {
@@ -555,7 +565,8 @@ export const downloadItemsAsync = async ({
                 })) || processedEpisodePath;
             }
 
-            if (!includeEpisodeImages && hasEpisodeImage) {
+            // Keep an image that was already on disk, e.g. saved by an earlier run
+            if (!includeEpisodeImages && hasEpisodeImage && isNewEpisodeImage) {
               fs.unlinkSync(item._episodeImage.outputPath);
             }
 
