@@ -537,6 +537,46 @@ describe("downloadItemsAsync", () => {
     },
   );
 
+  it.each([{ override: false }, { override: true }])(
+    "keeps an episode image saved before this run (override: $override)",
+    async ({ override }) => {
+      const { downloadItemsAsync } = await loadDownloadItems();
+      const outputImagePath = path.join(testDirectory, "An Episode.jpg");
+      fs.writeFileSync(outputImagePath, "saved image");
+      const item = {
+        _episodeImage: {
+          outputPath: outputImagePath,
+          url: "https://example.com/image.jpg",
+        },
+        _originalIndex: 0,
+        enclosure: {
+          type: "audio/wav",
+          url: "https://example.com/episode.wav",
+        },
+        title: "An Episode",
+      };
+
+      await expect(
+        downloadItemsAsync({
+          audioFormat: "mp3",
+          basePath: testDirectory,
+          embedMetadataFlag: true,
+          episodeCustomTemplateOptions: [],
+          episodeDigits: 1,
+          episodeNumOffset: 0,
+          episodeSourceOrder: ["enclosure", "link"],
+          episodeTemplate: "{{title}}",
+          feed: { items: [item], title: "Example Podcast" },
+          override,
+          targetItems: [item],
+          trustExt: true,
+        }),
+      ).resolves.toEqual({ numEpisodesDownloaded: 1, hasErrors: false });
+
+      expect(fs.existsSync(outputImagePath)).toBe(true);
+    },
+  );
+
   it("downloads extensionless image and transcript URLs without a path collision", async () => {
     const { downloadItemsAsync, got } = await loadDownloadItems({
       getContentType: (url) => {
