@@ -546,28 +546,30 @@ export const downloadItemsAsync = async ({
             item._episodeImage && fs.existsSync(item._episodeImage.outputPath);
 
           try {
-            if (embedMetadataFlag || bitrate || mono || audioFormat) {
-              logMessage("Running ffmpeg...");
-              processedEpisodePath =
-                (await runFfmpeg({
-                  audioFormat,
-                  bitrate,
-                  embedMetadata: embedMetadataFlag,
-                  episodeImageOutputPath: hasEpisodeImage
-                    ? item._episodeImage.outputPath
-                    : undefined,
-                  feed,
-                  item,
-                  itemIndex: item._originalIndex,
-                  mono,
-                  outputPath: processedEpisodePath,
-                  override,
-                })) || processedEpisodePath;
-            }
-
-            // Keep an image that was already on disk, e.g. saved by an earlier run
-            if (!includeEpisodeImages && hasEpisodeImage && isNewEpisodeImage) {
-              fs.unlinkSync(item._episodeImage.outputPath);
+            try {
+              if (embedMetadataFlag || bitrate || mono || audioFormat) {
+                logMessage("Running ffmpeg...");
+                processedEpisodePath =
+                  (await runFfmpeg({
+                    audioFormat,
+                    bitrate,
+                    embedMetadata: embedMetadataFlag,
+                    episodeImageOutputPath: hasEpisodeImage
+                      ? item._episodeImage.outputPath
+                      : undefined,
+                    feed,
+                    item,
+                    itemIndex: item._originalIndex,
+                    mono,
+                    outputPath: processedEpisodePath,
+                    override,
+                  })) || processedEpisodePath;
+              }
+            } finally {
+              // Keep an image that was already on disk, e.g. saved by an earlier run
+              if (!includeEpisodeImages && hasEpisodeImage && isNewEpisodeImage) {
+                fs.unlinkSync(item._episodeImage.outputPath);
+              }
             }
 
             if (exec) {

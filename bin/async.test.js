@@ -577,6 +577,54 @@ describe("downloadItemsAsync", () => {
     },
   );
 
+  it.each([
+    { image: "downloaded for embedding", savedImage: false, imageKept: false },
+    { image: "saved before this run", savedImage: true, imageKept: true },
+  ])(
+    "handles an episode image $image when ffmpeg fails (kept: $imageKept)",
+    async ({ savedImage, imageKept }) => {
+      const { downloadItemsAsync, runFfmpeg } = await loadDownloadItems();
+      runFfmpeg.mockRejectedValueOnce(new Error("ffmpeg failed"));
+      const outputImagePath = path.join(testDirectory, "An Episode.jpg");
+      if (savedImage) {
+        fs.writeFileSync(outputImagePath, "saved image");
+      }
+      const item = {
+        _episodeImage: {
+          outputPath: outputImagePath,
+          url: "https://example.com/image.jpg",
+        },
+        _originalIndex: 0,
+        enclosure: {
+          type: "audio/wav",
+          url: "https://example.com/episode.wav",
+        },
+        title: "An Episode",
+      };
+
+      await expect(
+        downloadItemsAsync({
+          audioFormat: "mp3",
+          basePath: testDirectory,
+          embedMetadataFlag: true,
+          episodeCustomTemplateOptions: [],
+          episodeDigits: 1,
+          episodeNumOffset: 0,
+          episodeSourceOrder: ["enclosure", "link"],
+          episodeTemplate: "{{title}}",
+          feed: { items: [item], title: "Example Podcast" },
+          targetItems: [item],
+          trustExt: true,
+        }),
+      ).resolves.toEqual({ numEpisodesDownloaded: 0, hasErrors: true });
+
+      expect(runFfmpeg).toHaveBeenCalledWith(
+        expect.objectContaining({ episodeImageOutputPath: outputImagePath }),
+      );
+      expect(fs.existsSync(outputImagePath)).toBe(imageKept);
+    },
+  );
+
   it("downloads extensionless image and transcript URLs without a path collision", async () => {
     const { downloadItemsAsync, got } = await loadDownloadItems({
       getContentType: (url) => {
