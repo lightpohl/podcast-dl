@@ -1,5 +1,13 @@
 # Changelog
 
+## [12.2.1](https://github.com/lightpohl/podcast-dl/compare/v12.2.0...v12.2.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* keep existing episode artwork when embedding metadata ([#178](https://github.com/lightpohl/podcast-dl/issues/178)) ([54a6d0d](https://github.com/lightpohl/podcast-dl/commit/54a6d0dfbad2c57f974e974765b05de01e6a0f20))
+* remove temporary episode artwork when ffmpeg fails ([#179](https://github.com/lightpohl/podcast-dl/issues/179)) ([b5fdc52](https://github.com/lightpohl/podcast-dl/commit/b5fdc52c046dd2afce4fde3c2cba869cc9e2fe6a))
+
 ## [12.2.0](https://github.com/lightpohl/podcast-dl/compare/v12.1.8...v12.2.0) (2026-12-26)
 
 
