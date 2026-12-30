@@ -1,5 +1,13 @@
 # Changelog
 
+## [12.2.2](https://github.com/lightpohl/podcast-dl/compare/v12.2.1...v12.2.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* harden --exec against untrusted feed values and large output ([855facd](https://github.com/lightpohl/podcast-dl/commit/855facddf3464e24217320fd0a58f48500055915))
+* keep dollar signs in --exec template values ([#181](https://github.com/lightpohl/podcast-dl/issues/181)) ([8940024](https://github.com/lightpohl/podcast-dl/commit/8940024e36654e436e55b31b4fda7574fcff9bf5))
+
 ## [12.2.1](https://github.com/lightpohl/podcast-dl/compare/v12.2.0...v12.2.1) (2026-12-29)
 
 
