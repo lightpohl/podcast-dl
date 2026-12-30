@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
 import fs from "fs";
 import path from "path";
-import { cwd, getJsonFile } from "./util.js";
+import { cwd, getJsonFile, normalizeUrl } from "./util.js";
 
 const archiveCache = new Map();
 
@@ -15,6 +15,29 @@ const getArchiveData = (archivePath) => {
   }
 
   return archiveCache.get(archivePath);
+};
+
+const parseUrl = (url, base) => {
+  if (!url) {
+    return null;
+  }
+
+  try {
+    return new URL(url, base);
+  } catch {
+    return null;
+  }
+};
+
+export const getArchivePrefix = ({ feed, url, file }) => {
+  const feedUrl = normalizeUrl(feed.feedUrl);
+  const requestUrl = normalizeUrl(url);
+
+  // Feeds can link to themselves with a relative or malformed URL. Only resolve the
+  // link when it can't be parsed as is, so that existing archive keys don't change.
+  const parsedUrl = parseUrl(feedUrl) || parseUrl(feedUrl, requestUrl) || parseUrl(requestUrl);
+
+  return parsedUrl ? `${parsedUrl.hostname}${parsedUrl.pathname}` : feed.title || file;
 };
 
 export const getArchiveKey = ({ prefix, name }) => {

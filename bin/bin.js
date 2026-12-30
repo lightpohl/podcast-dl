@@ -5,7 +5,7 @@ import fs from "fs";
 import { bootstrap as bootstrapProxy } from "global-agent";
 import _path from "path";
 import pluralize from "pluralize";
-import { getArchiveKey } from "./archive.js";
+import { getArchiveKey, getArchivePrefix } from "./archive.js";
 import { download, downloadItemsAsync } from "./async.js";
 import { setupCommander } from "./commander.js";
 import { getItemsToDownload, logItemsList } from "./items.js";
@@ -91,15 +91,7 @@ const main = async () => {
     ? await getUrlFeed(url, { parserConfig, userAgent, followPages })
     : await getFileFeed(file, parserConfig);
 
-  const archivePrefix = (() => {
-    if (feed.feedUrl || url) {
-      const raw = feed.feedUrl || url;
-      const { hostname, pathname } = new URL(normalizeUrl(raw) ?? raw);
-      return `${hostname}${pathname}`;
-    }
-
-    return feed.title || file;
-  })();
+  const archivePrefix = getArchivePrefix({ feed, url, file });
 
   const basePath = _path.resolve(cwd, getFolderName({ feed, template: outDir }));
 
