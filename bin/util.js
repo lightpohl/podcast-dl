@@ -33,7 +33,8 @@ export const escapeArgForShell = (arg) => {
 
   if (/[^A-Za-z0-9_/:=-]/.test(result)) {
     if (process.platform === "win32") {
-      return `"${result}"`;
+      // Double embedded quotes, plus any backslashes that would otherwise escape a quote
+      return `"${result.replace(/(\\*)("|$)/g, (_, slashes, quote) => slashes + slashes + quote + quote)}"`;
     } else {
       result = "'" + result.replace(/'/g, "'\\''") + "'";
       result = result

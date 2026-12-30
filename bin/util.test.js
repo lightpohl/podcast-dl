@@ -77,6 +77,16 @@ describe("escapeArgForShell", () => {
     it("wraps in double quotes when unsafe chars", () => {
       expect(escapeArgForShell("foo bar")).toBe('"foo bar"');
     });
+
+    it("doubles embedded quotes", () => {
+      expect(escapeArgForShell('a"&calc&"b')).toBe('"a""&calc&""b"');
+    });
+
+    it("doubles only the backslashes that precede a quote", () => {
+      expect(escapeArgForShell("C:\\my shows\\a.mp3")).toBe('"C:\\my shows\\a.mp3"');
+      expect(escapeArgForShell("C:\\")).toBe('"C:\\\\"');
+      expect(escapeArgForShell('a\\"b')).toBe('"a\\\\""b"');
+    });
   });
 });
 
