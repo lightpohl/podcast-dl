@@ -1,5 +1,12 @@
 # Changelog
 
+## [12.2.3](https://github.com/lightpohl/podcast-dl/compare/v12.2.2...v12.2.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* exclude test files from published npm package ([#183](https://github.com/lightpohl/podcast-dl/issues/183)) ([e986413](https://github.com/lightpohl/podcast-dl/commit/e9864134f01d583de5498a638bffe6e72bfb9435))
+
 ## [12.2.2](https://github.com/lightpohl/podcast-dl/compare/v12.2.1...v12.2.2) (2026-12-30)
 
 
