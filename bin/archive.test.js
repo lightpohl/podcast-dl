@@ -38,13 +38,12 @@ describe("getArchivePrefix", () => {
     expect(getArchivePrefix({ feed: { feedUrl }, url })).toBe(expected);
   });
 
-  it.each([
-    ["/rss.xml", "example.com/rss.xml"],
-    ["rss.xml", "example.com/shows/rss.xml"],
-    ["https://%20", "example.com/shows/feed.xml"],
-  ])("handles the relative or malformed feed link %j", (feedUrl, expected) => {
-    expect(getArchivePrefix({ feed: { feedUrl }, url })).toBe(expected);
-  });
+  it.each(["/rss.xml", "rss.xml", "?page=2", "https://%20"])(
+    "uses the requested URL for the relative or malformed feed link %j",
+    (feedUrl) => {
+      expect(getArchivePrefix({ feed: { feedUrl }, url })).toBe("example.com/shows/feed.xml");
+    },
+  );
 
   it("uses the title, then the file path, when a local feed has no absolute link", () => {
     const file = "./feed.xml";

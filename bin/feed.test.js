@@ -17,7 +17,7 @@ let pages;
 let requests;
 let server;
 
-const makePage = ({ guids, next, self }) => `<?xml version="1.0"?>
+const makePage = ({ guids, next, self, mediaUrl }) => `<?xml version="1.0"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:podcast="https://podcastindex.org/namespace/1.0">
   <channel>
     <title>Example Podcast</title>
@@ -29,6 +29,7 @@ const makePage = ({ guids, next, self }) => `<?xml version="1.0"?>
           <title>Episode ${guid}</title>
           <guid>${guid}</guid>
           <podcast:chapters url="https://example.com/${guid}.json" type="application/json+chapters" />
+          ${mediaUrl ? `<enclosure url="${mediaUrl}" type="audio/mpeg" />` : ""}
         </item>`,
       )
       .join("")}
@@ -100,6 +101,23 @@ describe("relative feed links", () => {
     ]);
 
     expect(JSON.parse(stdout)).toMatchObject([{ title: "Episode 1" }]);
+  });
+
+  it("matches the archive by the requested URL, not a relative next link", async () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "podcast-dl-feed-"));
+    const outDir = path.join(directory, "episodes");
+    const archive = path.join(directory, "archive.json");
+    fs.writeFileSync(archive, JSON.stringify(["127.0.0.1/rss-1"]));
+    pages["/rss"] = makePage({ guids: ["1"], next: "/rss/2", mediaUrl: `${baseUrl}/1.mp3` });
+    pages["/1.mp3"] = "audio";
+
+    try {
+      const args = [binPath, "--url", `${baseUrl}/rss`, "--out-dir", outDir, "--archive", archive];
+      await execFileAsync(process.execPath, args);
+      expect(fs.readdirSync(outDir)).toEqual([]);
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
   });
 });
 

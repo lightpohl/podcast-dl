@@ -17,25 +17,22 @@ const getArchiveData = (archivePath) => {
   return archiveCache.get(archivePath);
 };
 
-const parseUrl = (url, base) => {
+const parseUrl = (url) => {
   if (!url) {
     return null;
   }
 
   try {
-    return new URL(url, base);
+    return new URL(url);
   } catch {
     return null;
   }
 };
 
 export const getArchivePrefix = ({ feed, url, file }) => {
-  const feedUrl = normalizeUrl(feed.feedUrl);
-  const requestUrl = normalizeUrl(url);
-
-  // Feeds can link to themselves with a relative or malformed URL. Only resolve the
-  // link when it can't be parsed as is, so that existing archive keys don't change.
-  const parsedUrl = parseUrl(feedUrl) || parseUrl(feedUrl, requestUrl) || parseUrl(requestUrl);
+  // Feeds can link to themselves with a relative or malformed URL. Use the requested URL
+  // instead of resolving the link: it can be a "next" page link, which changes over time.
+  const parsedUrl = parseUrl(normalizeUrl(feed.feedUrl)) || parseUrl(normalizeUrl(url));
 
   return parsedUrl ? `${parsedUrl.hostname}${parsedUrl.pathname}` : feed.title || file;
 };
