@@ -17,10 +17,11 @@ let pages;
 let requests;
 let server;
 
-const makePage = ({ guids, next }) => `<?xml version="1.0"?>
+const makePage = ({ guids, next, self }) => `<?xml version="1.0"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:podcast="https://podcastindex.org/namespace/1.0">
   <channel>
     <title>Example Podcast</title>
+    ${self ? `<atom:link rel="self" href="${self}" />` : ""}
     ${next ? `<atom:link rel="next" href="${next}" />` : ""}
     ${guids
       .map(
@@ -80,6 +81,25 @@ describe("feed redirects", () => {
     } finally {
       fs.rmSync(directory, { recursive: true, force: true });
     }
+  });
+});
+
+describe("relative feed links", () => {
+  it.each([
+    ["self", { self: "/rss" }],
+    ["next", { next: "/rss?page=2" }],
+  ])("doesn't crash on a relative %s link", async (_, links) => {
+    pages["/rss"] = makePage({ guids: ["1"], ...links });
+
+    const { stdout } = await execFileAsync(process.execPath, [
+      binPath,
+      "--url",
+      `${baseUrl}/rss`,
+      "--list",
+      "json",
+    ]);
+
+    expect(JSON.parse(stdout)).toMatchObject([{ title: "Episode 1" }]);
   });
 });
 
