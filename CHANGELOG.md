@@ -1,5 +1,12 @@
 # Changelog
 
+## [12.2.4](https://github.com/lightpohl/podcast-dl/compare/v12.2.3...v12.2.4) (2026-12-30)
+
+
+### Bug Fixes
+
+* handle feeds that link to themselves with a relative URL ([#185](https://github.com/lightpohl/podcast-dl/issues/185)) ([d05786d](https://github.com/lightpohl/podcast-dl/commit/d05786dd86f0d117fad0258a1cc1e1ddf1de873c))
+
 ## [12.2.3](https://github.com/lightpohl/podcast-dl/compare/v12.2.2...v12.2.3) (2026-12-30)
 
 
