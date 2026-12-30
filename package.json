@@ -38,6 +38,7 @@
   },
   "files": [
     "bin",
+    "!bin/**/*.test.js",
     "lib"
   ],
   "author": "Joshua Pohl",
