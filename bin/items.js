@@ -101,7 +101,7 @@ export const getItemsToDownload = ({
       }
     }
 
-    if (season && season != actualSeasonNum) {
+    if (season !== undefined && season != actualSeasonNum) {
       isValid = false;
     }
 
