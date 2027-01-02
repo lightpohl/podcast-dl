@@ -1,5 +1,18 @@
 # Changelog
 
+## [12.3.0](https://github.com/lightpohl/podcast-dl/compare/v12.2.4...v12.3.0) (2027-01-02)
+
+
+### Features
+
+* keep non-English letters in strip_special filter ([#187](https://github.com/lightpohl/podcast-dl/issues/187)) ([3711186](https://github.com/lightpohl/podcast-dl/commit/3711186ce6964739963093edaa4338abc4051a6b))
+
+
+### Bug Fixes
+
+* apply --season filter when the season is 0 ([#188](https://github.com/lightpohl/podcast-dl/issues/188)) ([4ec33db](https://github.com/lightpohl/podcast-dl/commit/4ec33db4ed5048c9be950c8a679c323b047a4f6e))
+* keep zero-width joiners within words in strip_special filter ([0833879](https://github.com/lightpohl/podcast-dl/commit/08338795c4f466260e7b36e202debbec68725f9e))
+
 ## [12.2.4](https://github.com/lightpohl/podcast-dl/compare/v12.2.3...v12.2.4) (2026-12-30)
 
 
