@@ -232,6 +232,11 @@ describe("getUrlExt", () => {
   it("returns empty string when pathname has no ext", () => {
     expect(getUrlExt("https://example.com/")).toBe("");
   });
+
+  it("returns empty string for relative or malformed urls", () => {
+    expect(getUrlExt("/images/cover.jpg")).toBe("");
+    expect(getUrlExt("https://")).toBe("");
+  });
 });
 
 describe("getPublicObject", () => {
