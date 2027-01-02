@@ -1,15 +1,8 @@
 import path from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const platformDescriptor = Object.getOwnPropertyDescriptor(process, "platform");
-
-const setPlatform = (value) => {
-  Object.defineProperty(process, "platform", { ...platformDescriptor, value });
-};
-
-const loadNaming = async (maxLengthFilename, platform = process.platform) => {
+const loadNaming = async (maxLengthFilename) => {
   vi.resetModules();
-  setPlatform(platform);
   const previousMaxLengthFilename = process.env.MAX_LENGTH_FILENAME;
 
   if (maxLengthFilename === undefined) {
@@ -21,8 +14,6 @@ const loadNaming = async (maxLengthFilename, platform = process.platform) => {
   try {
     return await import("./naming.js");
   } finally {
-    Object.defineProperty(process, "platform", platformDescriptor);
-
     if (previousMaxLengthFilename === undefined) {
       delete process.env.MAX_LENGTH_FILENAME;
     } else {
@@ -54,35 +45,6 @@ describe("getSimpleFilename", () => {
     const { getSimpleFilename } = await loadNaming(10);
 
     expect(getSimpleFilename("abcdefghijk", ".mp3")).toBe("abcdef.mp3");
-  });
-
-  it("limits names to 255 bytes on Linux without splitting characters", async () => {
-    const { getSimpleFilename } = await loadNaming(undefined, "linux");
-
-    expect(getSimpleFilename("夏".repeat(90), ".mp3")).toBe(`${"夏".repeat(83)}.mp3`);
-    expect(getSimpleFilename(`a${"😀".repeat(90)}`, ".mp3")).toBe(`a${"😀".repeat(62)}.mp3`);
-    expect(getSimpleFilename("夏".repeat(90))).toBe("夏".repeat(85));
-  });
-
-  it("keeps Linux names that already fit unchanged", async () => {
-    const { getSimpleFilename } = await loadNaming(undefined, "linux");
-    const { getSimpleFilename: getShortFilename } = await loadNaming(84, "linux");
-
-    expect(getSimpleFilename("夏".repeat(83), ".mp3")).toBe(`${"夏".repeat(83)}.mp3`);
-    expect(getSimpleFilename("a".repeat(300), ".mp3")).toBe(`${"a".repeat(251)}.mp3`);
-    expect(getShortFilename("夏".repeat(90), ".mp3")).toBe(`${"夏".repeat(80)}.mp3`);
-  });
-
-  it("lets a higher MAX_LENGTH_FILENAME raise the Linux byte limit", async () => {
-    const { getSimpleFilename } = await loadNaming(600, "linux");
-
-    expect(getSimpleFilename("夏".repeat(90), ".mp3")).toBe(`${"夏".repeat(90)}.mp3`);
-  });
-
-  it.each(["darwin", "win32"])("counts characters instead of bytes on %s", async (platform) => {
-    const { getSimpleFilename } = await loadNaming(undefined, platform);
-
-    expect(getSimpleFilename("夏".repeat(300), ".mp3")).toBe(`${"夏".repeat(251)}.mp3`);
   });
 });
 

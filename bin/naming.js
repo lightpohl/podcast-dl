@@ -1,6 +1,8 @@
 import dayjs from "dayjs";
 import filenamify from "filenamify";
 import path from "path";
+import { fitNameToFilesystem } from "./name-limit.js";
+import { cwd } from "./util.js";
 
 const INVALID_CHAR_REPLACE = "_";
 
@@ -48,38 +50,7 @@ const MAX_LENGTH_FILENAME = process.env.MAX_LENGTH_FILENAME
   ? parseInt(process.env.MAX_LENGTH_FILENAME)
   : 255;
 
-// Linux filesystems usually limit names to 255 bytes, while macOS and Windows
-// count characters. This is separate from MAX_LENGTH_FILENAME, so names that
-// already fit stay the same. A higher MAX_LENGTH_FILENAME raises it.
-const MAX_BYTES_FILENAME =
-  process.platform === "linux" ? Math.max(255, MAX_LENGTH_FILENAME) : Infinity;
-
-const truncateToBytes = (value, maxBytes) => {
-  if (Buffer.byteLength(value) <= maxBytes) {
-    return value;
-  }
-
-  let result = "";
-  let bytes = 0;
-
-  // Iterate by code point to avoid cutting a character in half
-  for (const char of value) {
-    bytes += Buffer.byteLength(char);
-    if (bytes > maxBytes) {
-      break;
-    }
-
-    result += char;
-  }
-
-  return result;
-};
-
-export const getSafeName = (
-  name,
-  maxLength = MAX_LENGTH_FILENAME,
-  maxBytes = MAX_BYTES_FILENAME,
-) => {
+export const getSafeName = (name, maxLength = MAX_LENGTH_FILENAME) => {
   // Replace periods with underscores BEFORE filenamify truncation.
   // filenamify treats periods as extension delimiters and preserves content
   // after the last period while truncating from the START, which destroys
@@ -87,19 +58,15 @@ export const getSafeName = (
   const sanitized = name.replace(/\./g, INVALID_CHAR_REPLACE);
   // filenamify v6 normalizes to NFD internally. filenamify v7 switches back
   // to NFC, but requires a newer Node baseline, so mirror that fix here.
-  const safeName = filenamify(sanitized, {
+  return filenamify(sanitized, {
     replacement: INVALID_CHAR_REPLACE,
     maxLength,
   }).normalize("NFC");
-
-  return truncateToBytes(safeName, maxBytes);
 };
 
-export const getSimpleFilename = (name, ext = "") => {
-  const maxLength = MAX_LENGTH_FILENAME - (ext?.length ?? 0);
-  const maxBytes = MAX_BYTES_FILENAME - Buffer.byteLength(ext ?? "");
-
-  return `${getSafeName(name, maxLength, maxBytes)}${ext}`;
+export const getSimpleFilename = (name, ext = "", dir = cwd) => {
+  const safeName = getSafeName(name, MAX_LENGTH_FILENAME - (ext?.length ?? 0));
+  return `${fitNameToFilesystem({ name: safeName, ext: ext ?? "", fullName: name, dir })}${ext}`;
 };
 
 export const getItemFilename = ({
@@ -111,6 +78,7 @@ export const getItemFilename = ({
   width,
   customTemplateOptions = [],
   offset = 0,
+  basePath = cwd,
 }) => {
   const episodeNum = feed.items.length - item._originalIndex + offset;
   const title = item.title || "";
@@ -164,12 +132,13 @@ export const getItemFilename = ({
     // Only truncate non-final segments here (they don't get an extension)
     // Final segment is truncated below with the extension accounted for
     const isLastSegment = index === templateSegments.length - 1;
-    return isLastSegment ? name : getSimpleFilename(name);
+    return isLastSegment ? name : getSimpleFilename(name, "", basePath);
   });
 
   nameSegments[nameSegments.length - 1] = getSimpleFilename(
     nameSegments[nameSegments.length - 1],
     ext,
+    basePath,
   );
 
   return nameSegments.join(path.sep);
@@ -181,10 +150,13 @@ export const getFolderName = ({ feed, template }) => {
     podcast_link: feed.link || "",
   };
 
+  // The folder may not exist yet, so check where its fixed leading part points to
+  const dir = path.resolve(cwd, template.split("{{")[0]);
+
   const name = template.replace(TEMPLATE_REGEX, (_, varName, filterStr) => {
     const replacement = replacementsMap[varName] || "";
     const filtered = applyFilters(replacement, filterStr);
-    return getSafeName(filtered);
+    return fitNameToFilesystem({ name: getSafeName(filtered), fullName: filtered, dir });
   });
 
   return name;

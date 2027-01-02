@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
 import { LOG_LEVELS, logMessage } from "./logger.js";
+import { replaceExtension } from "./name-limit.js";
 import { spawnWithPromise } from "./spawn.js";
 import {
   AUDIO_FORMATS,
@@ -34,6 +35,7 @@ const isJpegOrPng = (imagePath) => {
 export const runFfmpeg = async ({
   audioFormat,
   bitrate,
+  convertedOutputPath,
   embedMetadata,
   episodeImageOutputPath,
   feed,
@@ -160,14 +162,9 @@ export const runFfmpeg = async ({
     throw error;
   }
 
-  const finalOutputPath = (() => {
-    if (!targetFormat) {
-      return outputPath;
-    }
-
-    const hasExt = /\.[^.]+$/.test(outputPath);
-    return hasExt ? outputPath.replace(/\.[^.]+$/, outputExt) : outputPath + outputExt;
-  })();
+  const finalOutputPath = targetFormat
+    ? convertedOutputPath || replaceExtension(outputPath, outputExt)
+    : outputPath;
 
   try {
     publishTempFile({

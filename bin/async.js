@@ -17,6 +17,7 @@ import {
 } from "./logger.js";
 import { writeItemMeta } from "./meta.js";
 import { getItemFilterArgs } from "./items.js";
+import { replaceExtension } from "./name-limit.js";
 import { getItemFilename } from "./naming.js";
 import {
   AUDIO_FORMATS,
@@ -228,11 +229,6 @@ export const download = async (options) => {
   return processedOutputPath;
 };
 
-const replaceExtension = (outputPath, ext) => {
-  const currentExt = _path.extname(outputPath);
-  return currentExt ? outputPath.slice(0, -currentExt.length) + ext : outputPath + ext;
-};
-
 const getEpisodeMetaOutputPath = ({
   basePath,
   episodeCustomTemplateOptions,
@@ -252,6 +248,7 @@ const getEpisodeMetaOutputPath = ({
     customTemplateOptions: episodeCustomTemplateOptions,
     width: episodeDigits,
     offset: episodeNumOffset,
+    basePath,
   });
 
   return _path.resolve(basePath, episodeMetaName);
@@ -283,6 +280,7 @@ const getEpisodeDownloadPlan = ({
     customTemplateOptions: episodeCustomTemplateOptions,
     width: episodeDigits,
     offset: episodeNumOffset,
+    basePath,
   });
   const outputPodcastPath = _path.resolve(basePath, episodeFilename);
   const expectedOutputPath = audioFormat
@@ -553,6 +551,7 @@ export const downloadItemsAsync = async ({
                   (await runFfmpeg({
                     audioFormat,
                     bitrate,
+                    convertedOutputPath: audioFormat ? expectedOutputPath : undefined,
                     embedMetadata: embedMetadataFlag,
                     episodeImageOutputPath: hasEpisodeImage
                       ? item._episodeImage.outputPath

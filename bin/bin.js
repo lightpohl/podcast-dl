@@ -145,7 +145,7 @@ const main = async () => {
       const podcastImageFileExt = getUrlExt(podcastImageUrl);
       const outputImagePath = _path.resolve(
         basePath,
-        getSimpleFilename(feed.title || "image", podcastImageFileExt),
+        getSimpleFilename(feed.title || "image", podcastImageFileExt, basePath),
       );
 
       try {
@@ -173,7 +173,11 @@ const main = async () => {
 
     const outputMetaPath = _path.resolve(
       basePath,
-      getSimpleFilename(feed.title ? feed.title : "meta", feed.title ? ".meta.json" : ".json"),
+      getSimpleFilename(
+        feed.title ? feed.title : "meta",
+        feed.title ? ".meta.json" : ".json",
+        basePath,
+      ),
     );
 
     try {

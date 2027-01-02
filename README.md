@@ -151,6 +151,6 @@ By default, all logs and errors are outputted to the console. The amount of logs
 
 ## OS Filename Limits
 
-By default, the max length of a generated filename is `255`. If your OS has different limitations, or if you're running into issues with non-standard feeds, you can adjust the limit via the environment variable `MAX_LENGTH_FILENAME`.
+By default, the max length of a generated filename is `255`. If your OS has different limitations, or if you're running into issues with non-standard feeds, you can adjust the limit via the environment variable `MAX_LENGTH_FILENAME`. It counts characters, not bytes.
 
-On Linux, names are also limited to 255 bytes, because most Linux filesystems count bytes instead of characters. Characters outside of basic English use 2 to 4 bytes each. If your filesystem allows longer names, a `MAX_LENGTH_FILENAME` above `255` raises this limit too.
+Most Linux filesystems limit names to 255 bytes instead, and many non-English characters use 2 to 4 bytes each. When a name is too long for the filesystem, it is shortened and ends with a short code (e.g. `-1a2b3c4d`) that keeps similar titles apart.
