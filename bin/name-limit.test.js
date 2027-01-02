@@ -1,109 +1,123 @@
+import { execFile } from "child_process";
 import fs from "fs";
+import os from "os";
 import path from "path";
+import { fileURLToPath } from "url";
+import { promisify } from "util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fitPathToFilesystem } from "./name-limit.js";
 
-const DIR = path.resolve("podcasts");
+const execFileAsync = promisify(execFile);
+const binPath = fileURLToPath(new URL("./bin.js", import.meta.url));
 
-// Make the filesystem check behave the same on every machine running the tests
-const loadWithFilesystem = async (type) => {
-  vi.resetModules();
-  vi.spyOn(fs, "lstatSync").mockImplementation(() => {
-    throw Object.assign(new Error(), { code: type === "bytes" ? "ENAMETOOLONG" : "ENOENT" });
+let testDirectory;
+
+const makeError = (code) => Object.assign(new Error(code), { code });
+
+// Make the filesystem check behave the same on every machine running the tests.
+// Folders in `characterDirs` are on a filesystem that counts characters.
+const mockByteLimit = ({ characterDirs = [] } = {}) =>
+  vi.spyOn(fs, "lstatSync").mockImplementation((file) => {
+    const countsBytes = !characterDirs.includes(path.dirname(file));
+    const name = path.basename(file);
+    const size = countsBytes ? Buffer.byteLength(name) : name.length;
+    throw makeError(size > 255 ? "ENAMETOOLONG" : "ENOENT");
   });
 
-  return { ...(await import("./name-limit.js")), ...(await import("./naming.js")) };
-};
+const fitName = (name) => path.basename(fitPathToFilesystem(path.join(testDirectory, name)));
 
 beforeEach(() => {
-  delete process.env.MAX_LENGTH_FILENAME;
+  testDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "podcast-dl-name-limit-"));
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
+  fs.rmSync(testDirectory, { recursive: true, force: true });
 });
 
-describe("getSimpleFilename", () => {
-  it("shortens names to 255 bytes where bytes are counted", async () => {
-    const { getSimpleFilename } = await loadWithFilesystem("bytes");
+describe("fitPathToFilesystem", () => {
+  // These exact names must never change, or people download the episodes again
+  it.each([
+    [`${"夏".repeat(90)}.mp3`, `${"夏".repeat(80)}-b75d3b66.mp3`],
+    [`${"夏".repeat(90)}.meta.json`, `${"夏".repeat(78)}-b75d3b66.meta.json`],
+    [`${"夏".repeat(90)}.chapters.json`, `${"夏".repeat(77)}-b75d3b66.chapters.json`],
+    ["夏".repeat(90), `${"夏".repeat(82)}-b75d3b66`],
+    [`a${"😀".repeat(90)}.mp3`, `a${"😀".repeat(60)}-e7249a41.mp3`],
+  ])("shortens names the filesystem rejects (%#)", (name, expected) => {
+    mockByteLimit();
 
-    const wide = getSimpleFilename("夏".repeat(90), ".mp3", DIR);
-    expect(wide).toMatch(/^夏{80}-[0-9a-f]{8}\.mp3$/);
-
-    const emoji = getSimpleFilename(`a${"😀".repeat(90)}`, ".mp3", DIR);
-    expect(emoji).toMatch(/^a(😀){60}-[0-9a-f]{8}\.mp3$/u);
-    expect(Buffer.byteLength(emoji)).toBeLessThanOrEqual(255);
+    expect(fitName(name)).toBe(expected);
   });
 
-  it("keeps names that already fit, or only exceed the character limit", async () => {
-    const { getSimpleFilename } = await loadWithFilesystem("bytes");
+  it("keeps names of up to 255 bytes without checking the filesystem", () => {
+    const lstat = mockByteLimit();
+    const name = `${"夏".repeat(83)}ab.mp3`;
 
-    expect(getSimpleFilename("夏".repeat(83), ".mp3", DIR)).toBe(`${"夏".repeat(83)}.mp3`);
-    expect(getSimpleFilename("a".repeat(300), ".mp3", DIR)).toBe(`${"a".repeat(251)}.mp3`);
+    expect(Buffer.byteLength(name)).toBe(255);
+    expect(fitName(name)).toBe(name);
+    expect(lstat).not.toHaveBeenCalled();
   });
 
-  it("keeps long names where characters are counted", async () => {
-    const { getSimpleFilename } = await loadWithFilesystem("characters");
+  it("keeps long names where characters are counted", () => {
+    mockByteLimit({ characterDirs: [testDirectory] });
 
-    expect(getSimpleFilename("夏".repeat(300), ".mp3", DIR)).toBe(`${"夏".repeat(251)}.mp3`);
+    expect(fitName("夏".repeat(255))).toBe("夏".repeat(255));
   });
 
-  it.each([90, 300])("keeps titles of %i characters apart by their ending", async (length) => {
-    const { getSimpleFilename } = await loadWithFilesystem("bytes");
-    const title = "夏".repeat(length);
-
-    const first = getSimpleFilename(`${title}上`, ".mp3", DIR);
-    expect(first).not.toBe(getSimpleFilename(`${title}下`, ".mp3", DIR));
-    expect(first).toBe(getSimpleFilename(`${title}上`, ".mp3", DIR));
-  });
-});
-
-describe("getItemFilename", () => {
-  it("shortens every segment of a nested template", async () => {
-    const { getItemFilename } = await loadWithFilesystem("bytes");
-
-    const result = getItemFilename({
-      item: { _originalIndex: 0, title: "夏".repeat(90) },
-      ext: ".meta.json",
-      url: "https://example.com/audio.mp3",
-      feed: { title: "冬".repeat(90), items: [null] },
-      template: path.join("{{podcast_title}}", "{{title}}"),
-      width: 1,
-      basePath: DIR,
+  it.each(["EACCES", "EIO", "ENOTDIR"])("keeps the name when the check fails (%s)", (code) => {
+    vi.spyOn(fs, "lstatSync").mockImplementation(() => {
+      throw makeError(code);
     });
 
-    const [folder, file] = result.split(path.sep);
-    expect(folder).toMatch(/^冬{82}-[0-9a-f]{8}$/);
-    expect(file).toMatch(/^夏{78}-[0-9a-f]{8}\.meta\.json$/);
+    expect(fitName("夏".repeat(90))).toBe("夏".repeat(90));
+  });
+
+  it("doesn't mistake text after a period for an extension", () => {
+    mockByteLimit();
+
+    expect(fitName(`Vol. ${"夏".repeat(90)}`)).toMatch(/^Vol\. 夏+-[0-9a-f]{8}$/);
+  });
+
+  it("checks every folder against the filesystem it is on", () => {
+    const mountedDir = path.join(testDirectory, "mounted");
+    fs.mkdirSync(mountedDir);
+    mockByteLimit({ characterDirs: [mountedDir] });
+    const long = "夏".repeat(90);
+
+    expect(fitPathToFilesystem(path.join(mountedDir, long, `${long}.mp3`))).toBe(
+      path.join(mountedDir, long, `${long}.mp3`),
+    );
+    expect(fitPathToFilesystem(path.join(testDirectory, long, "missing", `${long}.mp3`))).toBe(
+      path.join(testDirectory, fitName(long), "missing", fitName(`${long}.mp3`)),
+    );
+  });
+
+  it("returns paths that already fit unchanged", () => {
+    expect(fitPathToFilesystem("./Podcast/../archive.json")).toBe("./Podcast/../archive.json");
+    expect(fitPathToFilesystem(path.resolve("/"))).toBe(path.resolve("/"));
   });
 });
 
-describe("getFolderName", () => {
-  it("shortens podcast folders", async () => {
-    const { getFolderName } = await loadWithFilesystem("bytes");
+// Too long on any filesystem, so this also covers the CLI on macOS
+it("shortens folders and archive files with text around a long podcast title", async () => {
+  const feedPath = path.join(testDirectory, "feed.xml");
+  const title = "a".repeat(300);
+  fs.writeFileSync(feedPath, `<rss version="2.0"><channel><title>${title}</title></channel></rss>`);
 
-    expect(
-      getFolderName({ feed: { title: "夏".repeat(90) }, template: "./{{podcast_title}}" }),
-    ).toMatch(/^\.\/夏{82}-[0-9a-f]{8}$/);
-  });
-});
-
-describe("replaceExtension", () => {
-  it("replaces or adds an extension", async () => {
-    const { replaceExtension } = await loadWithFilesystem("bytes");
-
-    expect(replaceExtension("/a.b/episode.mp3", ".flac")).toBe("/a.b/episode.flac");
-    expect(replaceExtension("/a.b/episode", ".flac")).toBe("/a.b/episode.flac");
+  const args = ["--file", feedPath, "--include-meta"];
+  args.push("--out-dir", "./Pod - {{podcast_title}}", "--archive", "./{{podcast_title}}.json");
+  await execFileAsync(process.execPath, [binPath, ...args], { cwd: testDirectory });
+  const { stdout } = await execFileAsync(process.execPath, [binPath, ...args], {
+    cwd: testDirectory,
   });
 
-  it.each([
-    ["bytes", `${"ж".repeat(125)}a`, /^ж{120}-[0-9a-f]{8}\.flac$/],
-    ["characters", "ж".repeat(251), /^ж{241}-[0-9a-f]{8}\.flac$/],
-    ["characters", `${"ж".repeat(125)}a`, /^ж{125}a\.flac$/],
-  ])("only shortens names that no longer fit when counting %s", async (type, name, expected) => {
-    const { replaceExtension } = await loadWithFilesystem(type);
-
-    const result = replaceExtension(path.join(DIR, `${name}.mp3`), ".flac");
-    expect(path.dirname(result)).toBe(DIR);
-    expect(path.basename(result)).toMatch(expected);
-  });
+  expect(stdout).toContain("Feed metadata exists in archive");
+  const names = fs.readdirSync(testDirectory).filter((name) => name !== "feed.xml");
+  expect(names.sort()).toEqual([
+    expect.stringMatching(/^Pod - a{240}-[0-9a-f]{8}$/),
+    expect.stringMatching(/^a{241}-[0-9a-f]{8}\.json$/),
+  ]);
+  expect(fs.readdirSync(path.join(testDirectory, names[0]))).toEqual([
+    `${"a".repeat(245)}.meta.json`,
+  ]);
 });

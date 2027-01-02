@@ -11,6 +11,7 @@ import { setupCommander } from "./commander.js";
 import { getItemsToDownload, logItemsList } from "./items.js";
 import { ERROR_STATUSES, LOG_LEVELS, logError, logErrorAndExit, logMessage } from "./logger.js";
 import { writeFeedMeta } from "./meta.js";
+import { fitPathToFilesystem } from "./name-limit.js";
 import { getFolderName, getSimpleFilename } from "./naming.js";
 import {
   cwd,
@@ -93,7 +94,9 @@ const main = async () => {
 
   const archivePrefix = getArchivePrefix({ feed, url, file });
 
-  const basePath = _path.resolve(cwd, getFolderName({ feed, template: outDir }));
+  const basePath = fitPathToFilesystem(
+    _path.resolve(cwd, getFolderName({ feed, template: outDir })),
+  );
 
   if (info) {
     logFeedInfo(feed);
@@ -135,7 +138,7 @@ const main = async () => {
 
   if (archive) {
     archive = typeof archive === "boolean" ? "./{{podcast_title}}/archive.json" : archive;
-    archive = getFolderName({ feed, template: archive });
+    archive = fitPathToFilesystem(getFolderName({ feed, template: archive }));
   }
 
   if (includeMeta) {
@@ -145,7 +148,7 @@ const main = async () => {
       const podcastImageFileExt = getUrlExt(podcastImageUrl);
       const outputImagePath = _path.resolve(
         basePath,
-        getSimpleFilename(feed.title || "image", podcastImageFileExt, basePath),
+        getSimpleFilename(feed.title || "image", podcastImageFileExt),
       );
 
       try {
@@ -171,12 +174,10 @@ const main = async () => {
       }
     }
 
-    const outputMetaPath = _path.resolve(
-      basePath,
-      getSimpleFilename(
-        feed.title ? feed.title : "meta",
-        feed.title ? ".meta.json" : ".json",
+    const outputMetaPath = fitPathToFilesystem(
+      _path.resolve(
         basePath,
+        getSimpleFilename(feed.title ? feed.title : "meta", feed.title ? ".meta.json" : ".json"),
       ),
     );
 

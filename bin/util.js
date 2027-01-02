@@ -2,7 +2,6 @@ import fs from "fs";
 import path from "path";
 import rssParser from "../lib/rss-parser/parser.js";
 import { logErrorAndExit, logMessage } from "./logger.js";
-import { replaceExtension } from "./name-limit.js";
 
 export const AUDIO_FORMATS = {
   m4a: { codec: "aac", ext: ".m4a", attachedPic: true },
@@ -321,9 +320,11 @@ export const correctExtensionFromMime = ({ outputPath, contentType, onCorrect })
     return outputPath;
   }
 
+  const basePath = currentExt ? outputPath.slice(0, -currentExt.length) : outputPath;
+
   onCorrect?.(currentExt || "(none)", mimeExt);
 
-  return replaceExtension(outputPath, mimeExt);
+  return basePath + mimeExt;
 };
 
 export const isEpisodeMediaUrl = (url) => {

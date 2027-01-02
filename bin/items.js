@@ -156,7 +156,6 @@ export const getItemsToDownload = ({
             customTemplateOptions: episodeCustomTemplateOptions,
             width: episodeDigits,
             offset: episodeNumOffset,
-            basePath,
           });
 
           const outputImagePath = path.resolve(basePath, episodeImageName);
@@ -196,7 +195,6 @@ export const getItemsToDownload = ({
             customTemplateOptions: episodeCustomTemplateOptions,
             width: episodeDigits,
             offset: episodeNumOffset,
-            basePath,
           });
 
           const outputTranscriptPath = path.resolve(basePath, episodeTranscriptName);
@@ -235,7 +233,6 @@ export const getItemsToDownload = ({
             customTemplateOptions: episodeCustomTemplateOptions,
             width: episodeDigits,
             offset: episodeNumOffset,
-            basePath,
           });
 
           item._episodeChapters = {

@@ -1,8 +1,6 @@
 import dayjs from "dayjs";
 import filenamify from "filenamify";
 import path from "path";
-import { fitNameToFilesystem } from "./name-limit.js";
-import { cwd } from "./util.js";
 
 const INVALID_CHAR_REPLACE = "_";
 
@@ -64,9 +62,8 @@ export const getSafeName = (name, maxLength = MAX_LENGTH_FILENAME) => {
   }).normalize("NFC");
 };
 
-export const getSimpleFilename = (name, ext = "", dir = cwd) => {
-  const safeName = getSafeName(name, MAX_LENGTH_FILENAME - (ext?.length ?? 0));
-  return `${fitNameToFilesystem({ name: safeName, ext: ext ?? "", fullName: name, dir })}${ext}`;
+export const getSimpleFilename = (name, ext = "") => {
+  return `${getSafeName(name, MAX_LENGTH_FILENAME - (ext?.length ?? 0))}${ext}`;
 };
 
 export const getItemFilename = ({
@@ -78,7 +75,6 @@ export const getItemFilename = ({
   width,
   customTemplateOptions = [],
   offset = 0,
-  basePath = cwd,
 }) => {
   const episodeNum = feed.items.length - item._originalIndex + offset;
   const title = item.title || "";
@@ -132,13 +128,12 @@ export const getItemFilename = ({
     // Only truncate non-final segments here (they don't get an extension)
     // Final segment is truncated below with the extension accounted for
     const isLastSegment = index === templateSegments.length - 1;
-    return isLastSegment ? name : getSimpleFilename(name, "", basePath);
+    return isLastSegment ? name : getSimpleFilename(name);
   });
 
   nameSegments[nameSegments.length - 1] = getSimpleFilename(
     nameSegments[nameSegments.length - 1],
     ext,
-    basePath,
   );
 
   return nameSegments.join(path.sep);
@@ -150,13 +145,10 @@ export const getFolderName = ({ feed, template }) => {
     podcast_link: feed.link || "",
   };
 
-  // The folder may not exist yet, so check where its fixed leading part points to
-  const dir = path.resolve(cwd, template.split("{{")[0]);
-
   const name = template.replace(TEMPLATE_REGEX, (_, varName, filterStr) => {
     const replacement = replacementsMap[varName] || "";
     const filtered = applyFilters(replacement, filterStr);
-    return fitNameToFilesystem({ name: getSafeName(filtered), fullName: filtered, dir });
+    return getSafeName(filtered);
   });
 
   return name;

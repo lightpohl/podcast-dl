@@ -854,3 +854,112 @@ describe("downloadItemsAsync", () => {
     );
   });
 });
+
+describe("names the filesystem can't store", () => {
+  const byteLimit = 255;
+
+  // Behave like most Linux filesystems on every machine running the tests
+  const mockByteLimit = () => {
+    const { lstatSync } = fs;
+    vi.spyOn(fs, "lstatSync").mockImplementation((file, ...args) => {
+      if (Buffer.byteLength(path.basename(file)) > byteLimit) {
+        throw Object.assign(new Error("name too long"), { code: "ENAMETOOLONG" });
+      }
+      return lstatSync(file, ...args);
+    });
+  };
+
+  const run = async ({ titles, sourceExt = ".wav", ...options }) => {
+    const mocks = await loadDownloadItems({
+      getContentType: (url) => {
+        if (url.includes("image")) return "image/jpeg";
+        if (url.includes("transcript")) return "text/vtt";
+        return "audio/mpeg";
+      },
+    });
+    mocks.runFfmpeg.mockImplementation(async ({ outputPath, convertedOutputPath }) => {
+      fs.renameSync(outputPath, convertedOutputPath);
+      return convertedOutputPath;
+    });
+    const feed = {
+      title: "Example Podcast",
+      items: titles.map((title, i) => ({
+        title,
+        guid: `guid-${i}`,
+        enclosure: { type: "audio/mpeg", url: `https://example.com/${i}${sourceExt}` },
+        itunes: { image: `https://example.com/image-${i}` },
+        podcastTranscripts: [
+          { $: { type: "text/other", url: `https://example.com/transcript-${i}` } },
+        ],
+      })),
+    };
+    const shared = {
+      archivePrefix: "example",
+      basePath: testDirectory,
+      episodeCustomTemplateOptions: [],
+      episodeDigits: 1,
+      episodeNumOffset: 0,
+      episodeSourceOrder: ["enclosure", "link"],
+      episodeTemplate: "{{title}}",
+      feed,
+      includeEpisodeImages: true,
+      ...options,
+    };
+    const targetItems = getItemsToDownload({
+      offset: 0,
+      includeEpisodeTranscripts: true,
+      episodeTranscriptTypes: ["text/other"],
+      ...shared,
+    });
+    const result = await mocks.downloadItemsAsync({
+      includeEpisodeMeta: true,
+      threads: 2,
+      ...shared,
+      targetItems,
+    });
+
+    const files = fs
+      .readdirSync(testDirectory, { recursive: true })
+      .filter((name) => fs.statSync(path.join(testDirectory, name)).isFile())
+      .sort();
+    const metaPaths = mocks.writeItemMeta.mock.calls.map(([{ outputPath }]) => outputPath).sort();
+    return { ...mocks, ...result, files, metaPaths };
+  };
+
+  it.each([undefined, "opus"])(
+    "keeps similar titles apart and finds them again (audioFormat: %s)",
+    async (audioFormat) => {
+      mockByteLimit();
+      const titles = ["上", "下"].map((end) => "夏".repeat(90) + end);
+      const options = { titles, audioFormat, episodeTemplate: path.join("{{title}}", "{{title}}") };
+
+      const first = await run(options);
+      expect(first).toMatchObject({ hasErrors: false, numEpisodesDownloaded: 2 });
+      // Episode, image and transcript for each title
+      expect(first.files).toHaveLength(6);
+      expect(new Set(first.metaPaths).size).toBe(2);
+      for (const file of [...first.files, ...first.metaPaths]) {
+        expect(Buffer.byteLength(path.basename(file))).toBeLessThanOrEqual(byteLimit);
+      }
+
+      const second = await run(options);
+      expect(second.got.stream).not.toHaveBeenCalled();
+      expect(second.files).toEqual(first.files);
+
+      const overridden = await run({ ...options, override: true });
+      expect(overridden.got.stream).toHaveBeenCalledTimes(6);
+      expect(overridden.files).toEqual(first.files);
+      expect(overridden.metaPaths).toEqual(first.metaPaths);
+    },
+  );
+
+  it("keeps names that only fit once their extension is corrected", async () => {
+    mockByteLimit();
+    // 251 bytes: fits with .mp3, .jpg and .vtt, but not with .flac, .image or .transcript
+    const title = `${"夏".repeat(83)}ab`;
+
+    const { hasErrors, files } = await run({ titles: [title], sourceExt: ".flac" });
+    expect(hasErrors).toBe(false);
+    expect(files).toEqual([`${title}.jpg`, `${title}.mp3`, `${title}.vtt`]);
+  });
+});

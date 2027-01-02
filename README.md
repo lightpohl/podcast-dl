@@ -151,6 +151,6 @@ By default, all logs and errors are outputted to the console. The amount of logs
 
 ## OS Filename Limits
 
-By default, the max length of a generated filename is `255`. If your OS has different limitations, or if you're running into issues with non-standard feeds, you can adjust the limit via the environment variable `MAX_LENGTH_FILENAME`. It counts characters, not bytes.
+By default, the max length of a generated filename is `255` characters. If your OS has different limitations, or if you're running into issues with non-standard feeds, you can adjust the limit via the environment variable `MAX_LENGTH_FILENAME`.
 
-Most Linux filesystems limit names to 255 bytes instead, and many non-English characters use 2 to 4 bytes each. When a name is too long for the filesystem, it is shortened and ends with a short code (e.g. `-1a2b3c4d`) that keeps similar titles apart.
+Most Linux filesystems limit names to 255 bytes instead, and many non-English characters use 2 to 4 bytes each. If the filesystem rejects a file or folder name as too long, `podcast-dl` shortens it to 255 bytes and ends it with a short code that keeps similar titles apart (e.g. `Long title-1a2b3c4d.mp3`).

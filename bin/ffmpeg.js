@@ -3,7 +3,6 @@ import fs from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
 import { LOG_LEVELS, logMessage } from "./logger.js";
-import { replaceExtension } from "./name-limit.js";
 import { spawnWithPromise } from "./spawn.js";
 import {
   AUDIO_FORMATS,
@@ -162,9 +161,18 @@ export const runFfmpeg = async ({
     throw error;
   }
 
-  const finalOutputPath = targetFormat
-    ? convertedOutputPath || replaceExtension(outputPath, outputExt)
-    : outputPath;
+  const finalOutputPath = (() => {
+    if (!targetFormat) {
+      return outputPath;
+    }
+
+    if (convertedOutputPath) {
+      return convertedOutputPath;
+    }
+
+    const hasExt = /\.[^.]+$/.test(outputPath);
+    return hasExt ? outputPath.replace(/\.[^.]+$/, outputExt) : outputPath + outputExt;
+  })();
 
   try {
     publishTempFile({
