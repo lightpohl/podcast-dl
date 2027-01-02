@@ -86,6 +86,14 @@ describe("getItemFilename", () => {
     ["Выпуск №3", "Выпуск 3"],
     ["हिन्दी: भाग 1", "हिन्दी भाग 1"],
     ["I \u2764\uFE0F Radio 1\uFE0F\u20E3", "I  Radio 1"],
+    [
+      "\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645!",
+      "\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645",
+    ],
+    ["\u0DC1\u0DCA\u200D\u0DBB\u0DD3!", "\u0DC1\u0DCA\u200D\u0DBB\u0DD3"],
+    ["Family \u{1F468}\u200D\u{1F469}\u200D\u{1F467} 1", "Family  1"],
+    ["Love \u2764\uFE0F\u200D\u{1F525} 1", "Love  1"],
+    ["Epi\u200Csode\u200D 1", "Episode 1"],
   ])("strips only special characters from %j", async (title, expected) => {
     const { getItemFilename } = await loadNaming();
 
@@ -133,5 +141,16 @@ describe("getFolderName", () => {
         template: "{{podcast_title|trim|underscore}}",
       }),
     ).toBe("My_Podcast_Name");
+  });
+
+  it("keeps non-English letters with the strip_special filter", async () => {
+    const { getFolderName } = await loadNaming();
+
+    expect(
+      getFolderName({
+        feed: { title: "Café: \u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645!" },
+        template: "./{{podcast_title|strip_special}}",
+      }),
+    ).toBe("./Café \u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645");
   });
 });

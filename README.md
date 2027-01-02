@@ -130,16 +130,16 @@ For example, given `title` = "Serial- S01 E01: The Alibi":
 
 #### Available Filters
 
-| Filter          | Description                                   | Input         | Output      |
-| --------------- | --------------------------------------------- | ------------- | ----------- |
-| `strip`         | Remove all whitespace                         | `"foo bar"`   | `"foobar"`  |
-| `strip_special` | Remove non-alphanumeric chars (except spaces) | `"S01: E01!"` | `"S01 E01"` |
-| `underscore`    | Replace whitespace with underscores           | `"foo bar"`   | `"foo_bar"` |
-| `dash`          | Replace whitespace with dashes                | `"foo bar"`   | `"foo-bar"` |
-| `camelcase`     | Convert to UpperCamelCase                     | `"foo bar"`   | `"FooBar"`  |
-| `lowercase`     | Convert to lowercase                          | `"FOO Bar"`   | `"foo bar"` |
-| `uppercase`     | Convert to UPPERCASE                          | `"foo bar"`   | `"FOO BAR"` |
-| `trim`          | Remove leading/trailing whitespace            | `" foo "`     | `"foo"`     |
+| Filter          | Description                                                            | Input          | Output       |
+| --------------- | ---------------------------------------------------------------------- | -------------- | ------------ |
+| `strip`         | Remove all whitespace                                                  | `"foo bar"`    | `"foobar"`   |
+| `strip_special` | Remove everything except letters and numbers (any language) and spaces | `"Café: E01!"` | `"Café E01"` |
+| `underscore`    | Replace whitespace with underscores                                    | `"foo bar"`    | `"foo_bar"`  |
+| `dash`          | Replace whitespace with dashes                                         | `"foo bar"`    | `"foo-bar"`  |
+| `camelcase`     | Convert to UpperCamelCase                                              | `"foo bar"`    | `"FooBar"`   |
+| `lowercase`     | Convert to lowercase                                                   | `"FOO Bar"`    | `"foo bar"`  |
+| `uppercase`     | Convert to UPPERCASE                                                   | `"foo bar"`    | `"FOO BAR"`  |
+| `trim`          | Remove leading/trailing whitespace                                     | `" foo "`      | `"foo"`      |
 
 ## Log Levels
 

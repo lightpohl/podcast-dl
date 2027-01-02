@@ -6,11 +6,17 @@ const INVALID_CHAR_REPLACE = "_";
 
 // Keep letters, combining marks and numbers from any script. Emoji modifiers
 // count as marks too, but would be left behind invisibly without their emoji.
-const SPECIAL_CHARS_REGEX = /[^\p{L}\p{M}\p{N}\s]|[\uFE0E\uFE0F\u20E3]/gu;
+const SPECIAL_CHARS_REGEX = /[^\p{L}\p{M}\p{N}\s\u200C\u200D]|[\uFE0E\uFE0F\u20E3]/gu;
+
+// Zero-width joiners are part of the spelling in scripts such as Persian and
+// Sinhala. Drop them elsewhere, like in emoji or Latin text, where they would
+// only be invisible leftovers.
+const STRAY_JOINERS_REGEX =
+  /(?<![\p{L}\p{M}])[\u200C\u200D]|[\u200C\u200D](?![\p{L}\p{M}])|[\u200C\u200D](?=\p{Script=Latin})/gu;
 
 const FILTER_FUNCTIONS = {
   strip: (val) => val.replace(/\s+/g, ""),
-  strip_special: (val) => val.replace(SPECIAL_CHARS_REGEX, ""),
+  strip_special: (val) => val.replace(STRAY_JOINERS_REGEX, "").replace(SPECIAL_CHARS_REGEX, ""),
   underscore: (val) => val.replace(/\s+/g, "_"),
   dash: (val) => val.replace(/\s+/g, "-"),
   camelcase: (val) =>
