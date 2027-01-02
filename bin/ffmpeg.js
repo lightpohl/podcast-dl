@@ -34,6 +34,7 @@ const isJpegOrPng = (imagePath) => {
 export const runFfmpeg = async ({
   audioFormat,
   bitrate,
+  convertedOutputPath,
   embedMetadata,
   episodeImageOutputPath,
   feed,
@@ -163,6 +164,10 @@ export const runFfmpeg = async ({
   const finalOutputPath = (() => {
     if (!targetFormat) {
       return outputPath;
+    }
+
+    if (convertedOutputPath) {
+      return convertedOutputPath;
     }
 
     const hasExt = /\.[^.]+$/.test(outputPath);

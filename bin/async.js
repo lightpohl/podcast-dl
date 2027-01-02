@@ -17,6 +17,7 @@ import {
 } from "./logger.js";
 import { writeItemMeta } from "./meta.js";
 import { getItemFilterArgs } from "./items.js";
+import { fitPathToFilesystem } from "./name-limit.js";
 import { getItemFilename } from "./naming.js";
 import {
   AUDIO_FORMATS,
@@ -43,7 +44,7 @@ export const download = async (options) => {
   const {
     marker,
     url,
-    outputPath,
+    outputPath: requestedOutputPath,
     existingOutputPath,
     archiveKeys = [],
     archive,
@@ -58,6 +59,7 @@ export const download = async (options) => {
     userAgent = USER_AGENT,
   } = options;
 
+  const outputPath = fitPathToFilesystem(requestedOutputPath);
   const logMessage = getLogMessageWithMarker(marker);
   const writeArchive = () => {
     if (archive && archiveKeys.length) {
@@ -111,10 +113,12 @@ export const download = async (options) => {
 
   const correctedOutputPath = trustExt
     ? outputPath
-    : correctExtensionFromMime({
-        outputPath,
-        contentType: headResponse?.headers?.["content-type"],
-      });
+    : fitPathToFilesystem(
+        correctExtensionFromMime({
+          outputPath: requestedOutputPath,
+          contentType: headResponse?.headers?.["content-type"],
+        }),
+      );
 
   if (!override && correctedOutputPath !== outputPath && fs.existsSync(correctedOutputPath)) {
     return finishExistingDownload(correctedOutputPath);
@@ -195,12 +199,14 @@ export const download = async (options) => {
 
   const finalOutputPath = trustExt
     ? outputPath
-    : correctExtensionFromMime({
-        outputPath,
-        contentType: headResponse?.headers?.["content-type"],
-        onCorrect: (from, to) =>
-          logMessage(`Correcting extension: ${from} --> ${to}`, LOG_LEVELS.important),
-      });
+    : fitPathToFilesystem(
+        correctExtensionFromMime({
+          outputPath: requestedOutputPath,
+          contentType: headResponse?.headers?.["content-type"],
+          onCorrect: (from, to) =>
+            logMessage(`Correcting extension: ${from} --> ${to}`, LOG_LEVELS.important),
+        }),
+      );
 
   const replacedExisting = fs.existsSync(finalOutputPath);
   try {
@@ -254,7 +260,7 @@ const getEpisodeMetaOutputPath = ({
     offset: episodeNumOffset,
   });
 
-  return _path.resolve(basePath, episodeMetaName);
+  return fitPathToFilesystem(_path.resolve(basePath, episodeMetaName));
 };
 
 const getEpisodeDownloadPlan = ({
@@ -286,7 +292,7 @@ const getEpisodeDownloadPlan = ({
   });
   const outputPodcastPath = _path.resolve(basePath, episodeFilename);
   const expectedOutputPath = audioFormat
-    ? replaceExtension(outputPodcastPath, AUDIO_FORMATS[audioFormat].ext)
+    ? fitPathToFilesystem(replaceExtension(outputPodcastPath, AUDIO_FORMATS[audioFormat].ext))
     : outputPodcastPath;
 
   return {
@@ -313,9 +319,10 @@ const getOutputPathCollisions = ({
       return;
     }
 
-    const claims = claimsByPath.get(outputPath) || [];
+    const fittedPath = fitPathToFilesystem(outputPath);
+    const claims = claimsByPath.get(fittedPath) || [];
     claims.push({ artifact, item });
-    claimsByPath.set(outputPath, claims);
+    claimsByPath.set(fittedPath, claims);
   };
 
   plans.forEach((plan) => {
@@ -444,7 +451,7 @@ export const downloadItemsAsync = async ({
       return;
     }
 
-    prepareOutputPath(outputPodcastPath);
+    prepareOutputPath(fitPathToFilesystem(outputPodcastPath));
 
     try {
       await download({
@@ -542,8 +549,9 @@ export const downloadItemsAsync = async ({
             }
           }
 
-          const hasEpisodeImage =
-            item._episodeImage && fs.existsSync(item._episodeImage.outputPath);
+          const episodeImagePath =
+            item._episodeImage && fitPathToFilesystem(item._episodeImage.outputPath);
+          const hasEpisodeImage = episodeImagePath && fs.existsSync(episodeImagePath);
 
           try {
             try {
@@ -553,10 +561,9 @@ export const downloadItemsAsync = async ({
                   (await runFfmpeg({
                     audioFormat,
                     bitrate,
+                    convertedOutputPath: audioFormat ? expectedOutputPath : undefined,
                     embedMetadata: embedMetadataFlag,
-                    episodeImageOutputPath: hasEpisodeImage
-                      ? item._episodeImage.outputPath
-                      : undefined,
+                    episodeImageOutputPath: hasEpisodeImage ? episodeImagePath : undefined,
                     feed,
                     item,
                     itemIndex: item._originalIndex,
@@ -568,7 +575,7 @@ export const downloadItemsAsync = async ({
             } finally {
               // Keep an image that was already on disk, e.g. saved by an earlier run
               if (!includeEpisodeImages && hasEpisodeImage && isNewEpisodeImage) {
-                fs.unlinkSync(item._episodeImage.outputPath);
+                fs.unlinkSync(episodeImagePath);
               }
             }
 

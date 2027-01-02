@@ -23,6 +23,7 @@ CI runs lint, format check and tests. Run all three before calling a change done
 - `bin/items.js`: filters episodes and builds the list to download
 - `bin/async.js`: downloads, retries, concurrency and per-episode post-processing
 - `bin/ffmpeg.js`, `bin/exec.js`: ffmpeg conversion/metadata and the `--exec` hook
+- `bin/name-limit.js`: shortens names the filesystem can't store; fit complete paths, after any extension change
 - `bin/naming.js`, `bin/archive.js`, `bin/meta.js`: filename templates, archive file, metadata JSON
 - `lib/rss-parser/`: local fork of rss-parser; edit it directly. New feed tags go in `fields.js`.
 
