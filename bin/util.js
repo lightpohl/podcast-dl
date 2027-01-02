@@ -170,7 +170,12 @@ export const getUrlExt = (url) => {
 
   url = normalizeUrl(url);
 
-  const { pathname } = new URL(url);
+  let pathname;
+  try {
+    ({ pathname } = new URL(url));
+  } catch {
+    return "";
+  }
 
   if (!pathname) {
     return "";

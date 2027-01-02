@@ -118,6 +118,31 @@ describe("getItemsToDownload", () => {
     expect(image).not.toBe(transcript);
   });
 
+  it("keeps every episode when one has relative image and transcript URLs", () => {
+    const feed = {
+      items: [
+        makeItem("Good"),
+        {
+          ...makeItem("Bad"),
+          image: { url: "/cover.jpg" },
+          podcastTranscripts: [{ $: { type: "text/vtt", url: "/transcript.vtt" } }],
+        },
+      ],
+    };
+
+    const items = getItemsToDownload({
+      basePath: "/downloads",
+      episodeTemplate: "{{title}}",
+      episodeTranscriptTypes: ["text/vtt"],
+      feed,
+      includeEpisodeImages: true,
+      includeEpisodeTranscripts: true,
+      offset: 0,
+    });
+
+    expect(items.map((item) => item.title)).toEqual(["Good", "Bad"]);
+  });
+
   it.each([
     [undefined, ["Season 1", "No season", "Season 0"]],
     [1, ["Season 1"]],
