@@ -1,5 +1,12 @@
 # Changelog
 
+## [12.3.1](https://github.com/lightpohl/podcast-dl/compare/v12.3.0...v12.3.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* shorten names that are too long for the filesystem ([#190](https://github.com/lightpohl/podcast-dl/issues/190)) ([065bfee](https://github.com/lightpohl/podcast-dl/commit/065bfee52fb999f9b1b7e2da9f89cf48d569b98b))
+
 ## [12.3.0](https://github.com/lightpohl/podcast-dl/compare/v12.2.4...v12.3.0) (2027-01-02)
 
 
