@@ -117,6 +117,24 @@ describe("getItemsToDownload", () => {
 
     expect(image).not.toBe(transcript);
   });
+
+  it.each([
+    [undefined, ["Season 1", "No season", "Season 0"]],
+    [1, ["Season 1"]],
+    [0, ["Season 0"]],
+  ])("filters by season %s", (season, expected) => {
+    const feed = {
+      items: [
+        { ...makeItem("Season 1"), itunes: { season: "1" } },
+        makeItem("No season"),
+        { ...makeItem("Season 0"), itunes: { season: "0" } },
+      ],
+    };
+
+    const items = getItemsToDownload({ feed, offset: 0, season });
+
+    expect(items.map((item) => item.title)).toEqual(expected);
+  });
 });
 
 describe.skipIf(process.platform === "win32")("getItemFilterArgs", () => {
