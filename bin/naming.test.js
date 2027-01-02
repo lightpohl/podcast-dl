@@ -78,6 +78,29 @@ describe("getItemFilename", () => {
     );
   });
 
+  it.each([
+    ["S01: E01!", "S01 E01"],
+    ["Café #5: naïve?", "Café 5 naïve"],
+    ["Cafe\u0301!", "Café"],
+    ["第12回 「夏の話」をしよう！", "第12回 夏の話をしよう"],
+    ["Выпуск №3", "Выпуск 3"],
+    ["हिन्दी: भाग 1", "हिन्दी भाग 1"],
+    ["I \u2764\uFE0F Radio 1\uFE0F\u20E3", "I  Radio 1"],
+  ])("strips only special characters from %j", async (title, expected) => {
+    const { getItemFilename } = await loadNaming();
+
+    const result = getItemFilename({
+      item: { _originalIndex: 0, title },
+      ext: ".mp3",
+      url: "https://example.com/audio.mp3",
+      feed: { items: [null] },
+      template: "{{title|strip_special}}",
+      width: 1,
+    });
+
+    expect(result).toBe(`${expected}.mp3`);
+  });
+
   it("truncates directory and file segments independently", async () => {
     const { getItemFilename } = await loadNaming(8);
 

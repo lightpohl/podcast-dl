@@ -4,9 +4,13 @@ import path from "path";
 
 const INVALID_CHAR_REPLACE = "_";
 
+// Keep letters, combining marks and numbers from any script. Emoji modifiers
+// count as marks too, but would be left behind invisibly without their emoji.
+const SPECIAL_CHARS_REGEX = /[^\p{L}\p{M}\p{N}\s]|[\uFE0E\uFE0F\u20E3]/gu;
+
 const FILTER_FUNCTIONS = {
   strip: (val) => val.replace(/\s+/g, ""),
-  strip_special: (val) => val.replace(/[^a-zA-Z0-9\s]/g, ""),
+  strip_special: (val) => val.replace(SPECIAL_CHARS_REGEX, ""),
   underscore: (val) => val.replace(/\s+/g, "_"),
   dash: (val) => val.replace(/\s+/g, "-"),
   camelcase: (val) =>
